@@ -77,7 +77,7 @@
                 <div class="guest-menu-grid">
                   <article v-for="item in paginatedPublicMenuItems" :key="item.id" class="guest-menu-card">
                     <img :src="publicMenuItemImage(item)" :alt="item.menu_name" loading="lazy" @error="handlePublicMenuImageError($event, item)">
-                    <div class="guest-menu-card-copy"><small>{{ item.category?.category_name || 'FAVOURITES' }}</small><h4>{{ item.menu_name }}</h4><p v-if="item.description">{{ item.description }}</p><p v-if="item.ingredients" class="guest-menu-ingredients"><strong>Ingredients:</strong> {{ item.ingredients }}</p><div class="guest-menu-card-bottom"><strong>{{ money(guestMenuPrice(item)) }}</strong><button type="button" :aria-label="`Add ${item.menu_name} to order`" @click="addGuestMenuItem(item)">Add <span>+</span></button></div><label v-if="item.variants?.length" class="guest-variant-label">Choose size<select v-model="guestVariantSelections[item.id]"><option v-for="variant in item.variants" :key="variant.id" :value="variant.id">{{ variant.variant_name }} &middot; {{ money(variant.price) }}</option></select></label></div>
+                    <div class="guest-menu-card-copy"><small>{{ item.category?.category_name || 'FAVOURITES' }}</small><h4>{{ item.menu_name }}</h4><p v-if="item.description">{{ item.description }}</p><p v-if="guestMenuIngredients(item)" class="guest-menu-ingredients"><strong>Ingredients:</strong> {{ guestMenuIngredients(item) }}</p><div class="guest-menu-card-bottom"><strong>{{ money(guestMenuPrice(item)) }}</strong><button type="button" :aria-label="`Add ${item.menu_name} to order`" @click="addGuestMenuItem(item)">Add <span>+</span></button></div><label v-if="item.variants?.length" class="guest-variant-label">Choose size<select v-model="guestVariantSelections[item.id]"><option v-for="variant in item.variants" :key="variant.id" :value="variant.id">{{ variant.variant_name }} &middot; {{ money(variant.price) }}</option></select></label></div>
                   </article>
                 </div>
                 <nav v-if="guestMenuPageCount > 1" class="guest-menu-pagination" aria-label="Menu pages">
@@ -339,6 +339,20 @@ function publicFoodPhotoFallback(item) {
   else if (name.includes('brownie') || name.includes('cake') || name.includes('tiramisu') || name.includes('cheesecake')) photo = 'chocolate-brownie.jpg'
 
   return `${window.location.origin}/food-photos/${photo}`
+}
+
+function guestMenuIngredients(item) {
+  if (item?.ingredients?.trim()) return item.ingredients.trim()
+
+  const name = String(item?.menu_name || '').toLowerCase()
+  if (name.includes('bbq chicken pizza')) return 'Pizza dough, BBQ chicken, mozzarella, onion, capsicum and barbecue sauce.'
+  if (name.includes('beef sausage pizza')) return 'Pizza dough, beef sausage, mozzarella, capsicum, onion and pizza sauce.'
+  if (name.includes('beef bhuna khichuri')) return 'Beef, rice, lentils, onion, ginger, garlic and aromatic spices.'
+  if (name.includes('beef fried rice')) return 'Rice, beef, egg, mixed vegetables, spring onion and soy sauce.'
+  if (name.includes('beef kala bhuna')) return 'Beef, rice, onion, garlic, ginger, green chilli and roasted spices.'
+  if (name.includes('beef momo')) return 'Beef, flour dumpling wrappers, onion, ginger, garlic and spices.'
+
+  return ''
 }
 
 function publicMenuItemImage(item) {
