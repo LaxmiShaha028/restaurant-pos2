@@ -67,6 +67,7 @@ use App\Http\Controllers\Api\SystemSettingController;
 use App\Http\Controllers\Api\TestAttendanceController;
 use App\Http\Controllers\Central\PaymentMethodController;
 use App\Http\Controllers\Tenant\TenantEntryController;
+use App\Http\Controllers\Tenant\PublicLandingOrderController;
 use App\Http\Controllers\Api\BusinessOverviewController;
 use App\Http\Controllers\Api\PickupController;
 use App\Http\Controllers\Api\OfferController;
@@ -95,6 +96,8 @@ Route::get(
         'publicLandingPage',
     ]
 );
+
+Route::post('/public/landing-page/{tenantKey}/orders', [PublicLandingOrderController::class, 'store'])->middleware('throttle:8,1');
 
 Route::post('/stripe/webhook', [StripePaymentController::class, 'webhook']);
 

@@ -61,11 +61,47 @@
       <section class="preview-wrap">
         <div v-if="!isPublicPage" class="preview-label"><i class="bi bi-eye"></i> LIVE PREVIEW</div>
         <article v-if="!showOfferPage" class="site-preview home-preview" :style="themeStyle">
-          <nav><strong>{{ form.name || 'SOPNO' }}</strong><div><a href="#" class="active" @click.prevent="showOfferPage = false">{{ form.navHome }}</a><a href="#menu">{{ form.navMenu }}</a><a href="#happy-hours" @click.prevent="showOfferPage = true">{{ form.navHappy }}</a><a href="#rewards">{{ form.navRewards }}</a><a href="#reserve">{{ form.navReserve }}</a><a href="#contact">{{ form.navContact }}</a></div></nav>
+          <nav><strong>{{ form.name || 'SOPNO' }}</strong><div><a href="#" class="active" @click.prevent="showOfferPage = false">{{ form.navHome }}</a><a href="#menu">{{ form.navMenu }}</a><a v-if="isPublicPage" href="#guest-order">Order</a><a href="#happy-hours" @click.prevent="showOfferPage = true">{{ form.navHappy }}</a><a href="#rewards">{{ form.navRewards }}</a><a href="#reserve">{{ form.navReserve }}</a><a href="#contact">{{ form.navContact }}</a></div></nav>
           <section class="home-hero">
-            <div class="home-copy"><span class="home-kicker">{{ t(form.homeKicker) }}</span><h2>{{ t(form.homeTitle1) }}<br><em>{{ t(form.homeTitle2) }}</em></h2><p>{{ t(form.homeIntro) }}</p><a class="primary-cta" href="#reserve">{{ form.primaryButton }}</a><a class="secondary-cta" href="#menu">{{ form.secondaryButton }}</a></div>
+            <div class="home-copy"><span class="home-kicker">{{ t(form.homeKicker) }}</span><h2>{{ t(form.homeTitle1) }}<br><em>{{ t(form.homeTitle2) }}</em></h2><p>{{ t(form.homeIntro) }}</p><a v-if="isPublicPage" class="primary-cta" href="#guest-order">Order online</a><a v-else class="primary-cta" href="#reserve">{{ form.primaryButton }}</a><a class="secondary-cta" href="#menu">{{ form.secondaryButton }}</a></div>
             <div class="food-art"><img :src="heroImagePreview || form.heroImage || defaultHeroImage" alt="Restaurant featured food" /></div>
           </section>
+                    <section v-if="isPublicPage" id="guest-order" class="guest-order-section">
+            <div class="guest-order-heading"><div><span class="guest-order-kicker">ORDER DIRECT &middot; NO ACCOUNT NEEDED</span><h3>Good food,<br><em>your way.</em></h3><p>Choose your favourites, add your details, then pick a table or place a walk-in order.</p></div><span class="guest-order-badge">{{ publicMenuItems.length }} dishes</span></div>
+            <div v-if="publicOrderError" class="guest-order-alert" role="alert">{{ publicOrderError }}</div>
+            <div v-if="publicOrderSuccess" class="guest-order-success" role="status"><strong>Order received &middot; {{ publicOrderSuccess.order_number }}</strong><span>Your order has been sent to the restaurant. Total {{ money(publicOrderSuccess.total_amount) }} &middot; {{ publicOrderSuccess.status }}.</span><button type="button" @click="startAnotherGuestOrder">Place another order</button></div>
+            <div v-else class="guest-order-layout">
+              <div class="guest-menu-area">
+                <div class="guest-category-tabs"><button type="button" :class="{ active: !guestMenuCategory }" @click="guestMenuCategory = ''">All items</button><button v-for="category in publicMenuCategories" :key="category" type="button" :class="{ active: guestMenuCategory === category }" @click="guestMenuCategory = category">{{ category }}</button></div>
+                <div v-if="!filteredPublicMenuItems.length" class="guest-empty">No menu items are available right now.</div>
+                <div class="guest-menu-grid">
+                  <article v-for="item in filteredPublicMenuItems" :key="item.id" class="guest-menu-card">
+                    <img v-if="item.image_url" :src="item.image_url" :alt="item.menu_name" loading="lazy">
+                    <div v-else class="guest-menu-placeholder" aria-hidden="true">{{ item.menu_name?.slice(0, 1) }}</div>
+                    <div class="guest-menu-card-copy"><small>{{ item.category?.category_name || 'FAVOURITES' }}</small><h4>{{ item.menu_name }}</h4><p v-if="item.description">{{ item.description }}</p><div class="guest-menu-card-bottom"><strong>{{ money(guestMenuPrice(item)) }}</strong><button type="button" :aria-label="`Add ${item.menu_name} to order`" @click="addGuestMenuItem(item)">Add <span>+</span></button></div><label v-if="item.variants?.length" class="guest-variant-label">Choose size<select v-model="guestVariantSelections[item.id]"><option v-for="variant in item.variants" :key="variant.id" :value="variant.id">{{ variant.variant_name }} &middot; {{ money(variant.price) }}</option></select></label></div>
+                  </article>
+                </div>
+              </div>
+              <aside class="guest-checkout-card">
+                <div class="guest-checkout-title"><div><small>YOUR ORDER</small><h4>At the table</h4></div><span>{{ guestCartQuantity }} items</span></div>
+                <div v-if="!guestCart.length" class="guest-empty guest-cart-empty">Your order is empty. Add something delicious.</div>
+                <div v-else class="guest-cart-lines"><div v-for="line in guestCart" :key="`${line.item.id}-${line.variantId || 'base'}`" class="guest-cart-line"><div><strong>{{ line.item.menu_name }}</strong><small v-if="line.variant">{{ line.variant.variant_name }} &middot; </small><small>{{ money(line.unitPrice) }} each</small><div class="guest-qty"><button type="button" :aria-label="`Remove one ${line.item.menu_name}`" @click="changeGuestQuantity(line, -1)">-</button><span>{{ line.quantity }}</span><button type="button" :aria-label="`Add one ${line.item.menu_name}`" @click="changeGuestQuantity(line, 1)">+</button></div></div><b>{{ money(line.unitPrice * line.quantity) }}</b></div></div>
+                <div class="guest-order-total"><span>Estimated subtotal</span><strong>{{ money(guestCartTotal) }}</strong></div>
+                <form class="guest-order-form" @submit.prevent="submitGuestOrder">
+                  <div class="guest-order-form-title"><strong>Your details</strong><span>We need these to confirm your order.</span></div>
+                  <label>Customer name<input v-model.trim="guestOrderForm.customer_name" required minlength="2" maxlength="150" autocomplete="name" placeholder="Your name"></label>
+                  <label>Phone number<input v-model.trim="guestOrderForm.customer_phone" required minlength="7" maxlength="30" autocomplete="tel" placeholder="01XXXXXXXXX"></label>
+                  <label>Email <small>(optional)</small><input v-model.trim="guestOrderForm.customer_email" type="email" maxlength="190" autocomplete="email" placeholder="you@example.com"></label>
+                  <label>Birthday <small>(optional)</small><input v-model="guestOrderForm.date_of_birth" type="date" :max="today"></label>
+                  <label>Table / order type<select v-model="guestOrderForm.restaurant_table_id"><option value="">Walk-in / takeaway &middot; no table</option><option v-for="table in publicTables" :key="table.id" :value="String(table.id)">{{ table.table_name }} &middot; {{ table.capacity }} seats</option></select></label>
+                  <label>Order note <small>(optional)</small><textarea v-model.trim="guestOrderForm.order_note" maxlength="2000" rows="2" placeholder="Allergies or special requests"></textarea></label>
+                  <button class="guest-submit-button" type="submit" :disabled="isSubmittingGuestOrder || !guestCart.length">{{ isSubmittingGuestOrder ? 'Sending order...' : 'Place order - ' + money(guestCartTotal) }}</button>
+                  <small class="guest-order-footnote">Payment is collected at the restaurant. Your order will appear in the restaurants order management.</small>
+                </form>
+              </aside>
+            </div>
+          </section>
+
           <section id="happy-hours" class="home-happy"><div><h3>{{ t(form.happyBandTitle) }}</h3><div v-if="promotionsLoaded" class="happy-pills"><template v-if="activePromotions.length"><span v-for="offer in activePromotions.slice(0, 2)" :key="offer.id">{{ offerDiscount(offer) }}<small>{{ offer.name }}</small></span><span>{{ promotionSchedule }}<small>Offer schedule</small></span></template><span v-else>No active offers<small>Check back soon</small></span></div><div v-else class="happy-pills"><span>{{ form.pill1Title }}<small>{{ form.pill1Sub }}</small></span><span>{{ form.pill2Title }}<small>{{ form.pill2Sub }}</small></span><span>{{ form.hours }}<small>{{ form.pill3Sub }}</small></span></div></div><button type="button" @click="showOfferPage = true">{{ form.seeOfferButton }}</button></section>
           <section id="menu" class="kitchen"><h3>{{ t(form.kitchenTitle) }}</h3><div class="kitchen-grid"><div><b>01</b><strong>{{ form.kitchen1Title }}</strong><p>{{ form.kitchen1Text }}</p></div><div><b>02</b><strong>{{ form.kitchen2Title }}</strong><p>{{ form.kitchen2Text }}</p></div><div><b>03</b><strong>{{ form.kitchen3Title }}</strong><p>{{ form.kitchen3Text }}</p></div><div><b>04</b><strong>{{ form.kitchen4Title }}</strong><p>{{ form.kitchen4Text }}</p></div></div></section>
           <section id="contact" class="home-about"><div><h3>{{ t(form.aboutTitle) }}</h3><p>{{ t(form.aboutText) }}</p></div><div class="about-links"><a href="#contact"><b>{{ form.aboutOpenLabel }}</b><small>{{ form.hours || '[OPENING HOURS]' }}</small></a><a href="#contact"><b>{{ form.aboutFindLabel }}</b><small>{{ form.address || 'YOUR ADDRESS' }}</small></a></div></section>
@@ -255,6 +291,67 @@ const fieldGroups = [
 
 const form = reactive({ ...defaults })
 const activePromotions = ref([])
+const publicMenuItems = ref([])
+const publicTables = ref([])
+const guestMenuCategory = ref('')
+const guestVariantSelections = reactive({})
+const guestCart = ref([])
+const guestOrderForm = reactive({ customer_name: '', customer_phone: '', customer_email: '', date_of_birth: '', restaurant_table_id: '', order_note: '' })
+const isSubmittingGuestOrder = ref(false)
+const publicOrderError = ref('')
+const publicOrderSuccess = ref(null)
+
+function selectedGuestVariant(item) {
+  return item.variants?.find((variant) => String(variant.id) === String(guestVariantSelections[item.id])) || null
+}
+
+function guestMenuPrice(item) {
+  return Number(selectedGuestVariant(item)?.price ?? item.price ?? 0)
+}
+
+function addGuestMenuItem(item) {
+  publicOrderError.value = ''
+  const variant = selectedGuestVariant(item)
+  const variantId = variant?.id ?? null
+  const existing = guestCart.value.find((line) => line.item.id === item.id && String(line.variantId || '') === String(variantId || ''))
+  if (existing) existing.quantity += 1
+  else guestCart.value.push({ item, variantId, variant, unitPrice: guestMenuPrice(item), quantity: 1 })
+}
+
+function changeGuestQuantity(line, amount) {
+  line.quantity += amount
+  if (line.quantity <= 0) guestCart.value = guestCart.value.filter((entry) => entry !== line)
+}
+
+async function submitGuestOrder() {
+  publicOrderError.value = ''
+  if (!guestCart.value.length) return
+  isSubmittingGuestOrder.value = true
+  try {
+    const tenantKey = encodeURIComponent(String(route.params.tenantKey || ''))
+    const response = await api.post(`/public/landing-page/${tenantKey}/orders`, {
+      ...guestOrderForm,
+      restaurant_table_id: guestOrderForm.restaurant_table_id || null,
+      fulfillment_type: guestOrderForm.restaurant_table_id ? 'dine_in' : 'takeaway',
+      items: guestCart.value.map((line) => ({ menu_item_id: line.item.id, menu_item_variant_id: line.variantId, quantity: line.quantity })),
+    })
+    publicOrderSuccess.value = response?.data?.data || null
+    if (!publicOrderSuccess.value?.order_number) throw new Error('Order confirmation was not returned. Please contact the restaurant before placing another order.')
+    guestCart.value = []
+  } catch (error) {
+    const errors = error?.response?.data?.errors || {}
+    const firstValidationError = Object.values(errors).flat()[0]
+    publicOrderError.value = firstValidationError || error?.response?.data?.message || error?.message || 'Unable to place the order. Please check your details and try again.'
+  } finally {
+    isSubmittingGuestOrder.value = false
+  }
+}
+
+function startAnotherGuestOrder() {
+  publicOrderSuccess.value = null
+  Object.assign(guestOrderForm, { customer_name: '', customer_phone: '', customer_email: '', date_of_birth: '', restaurant_table_id: '', order_note: '' })
+}
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date())
 const promotionsLoaded = ref(false)
 const saved = ref(false)
 const showOfferPage = ref(false)
@@ -272,6 +369,13 @@ const publicPageUrl = computed(() => {
     ? `${window.location.origin}/site/${encodeURIComponent(tenantKey)}`
     : ''
 })
+
+const publicMenuCategories = computed(() => [...new Set(publicMenuItems.value.map((item) => item.category?.category_name).filter(Boolean))])
+const filteredPublicMenuItems = computed(() => guestMenuCategory.value
+  ? publicMenuItems.value.filter((item) => item.category?.category_name === guestMenuCategory.value)
+  : publicMenuItems.value)
+const guestCartQuantity = computed(() => guestCart.value.reduce((sum, line) => sum + line.quantity, 0))
+const guestCartTotal = computed(() => guestCart.value.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0))
 
 const themeStyle = computed(() => ({
   '--accent': form.color,
@@ -296,7 +400,7 @@ const promotionDescription = computed(() => activePromotions.value.length
   : 'There are no active offers at this time. Please check back soon.')
 
 function money(value) {
-  return `৳ ${Number(value || 0).toLocaleString('en-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  return 'BDT ' + Number(value || 0).toLocaleString('en-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 function offerDiscount(offer) {
@@ -364,6 +468,11 @@ onMounted(async () => {
         form.name = data.restaurant.name
       }
       setPromotions(data.promotions || [])
+      publicMenuItems.value = Array.isArray(data.menu_items) ? data.menu_items : []
+      publicTables.value = Array.isArray(data.available_tables) ? data.available_tables : []
+      publicMenuItems.value.forEach((item) => {
+        if (item.variants?.length) guestVariantSelections[item.id] = item.variants[0].id
+      })
       return
     }
 
@@ -605,4 +714,62 @@ function clearHeroImage() {
   .site-preview.offer-preview .hero,.site-preview.offer-preview .deal-grid,.site-preview.offer-preview .offer,.site-preview.offer-preview .reward-grid{grid-template-columns:1fr}
   .site-preview.offer-preview .deal-card{min-height:0}
 }
-</style>
+
+.public-landing .guest-order-section{padding:clamp(38px,6vw,84px) var(--pad);background:var(--page-bg,#0b0b0b);color:var(--text,#fff);border-top:1px solid color-mix(in srgb,var(--text) 18%,transparent)}
+.public-landing .guest-order-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:30px}
+.public-landing .guest-order-kicker{font-size:11px;letter-spacing:.18em;font-weight:800;color:var(--accent);text-transform:uppercase}
+.public-landing .guest-order-heading h3{margin:10px 0;font:400 clamp(42px,6vw,76px)/.98 Anton,Impact,sans-serif;color:var(--text)}
+.public-landing .guest-order-heading h3 em{font-style:normal;color:var(--accent)}
+.public-landing .guest-order-heading p{max-width:470px;margin:0;color:color-mix(in srgb,var(--text) 78%,transparent);line-height:1.65}
+.public-landing .guest-order-badge{padding:10px 14px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);border-radius:99px;color:var(--accent);font-weight:700;font-size:12px;white-space:nowrap}
+.public-landing .guest-order-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,.8fr);gap:24px;align-items:start}
+.public-landing .guest-category-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.public-landing .guest-category-tabs button{padding:9px 14px;border:1px solid color-mix(in srgb,var(--text) 25%,transparent);border-radius:99px;background:transparent;color:var(--text);cursor:pointer}
+.public-landing .guest-category-tabs button.active,.public-landing .guest-category-tabs button:hover{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.public-landing .guest-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.public-landing .guest-menu-card,.public-landing .guest-checkout-card{overflow:hidden;border:1px solid color-mix(in srgb,var(--text) 16%,transparent);border-radius:14px;background:var(--surface-bg,#191919)}
+.public-landing .guest-menu-card{display:grid;grid-template-columns:minmax(90px,34%) 1fr;min-height:162px}
+.public-landing .guest-menu-card>img,.public-landing .guest-menu-placeholder{width:100%;height:100%;min-height:162px;object-fit:cover;background:color-mix(in srgb,var(--accent) 16%,var(--surface-bg,#191919))}
+.public-landing .guest-menu-placeholder{display:grid;place-items:center;color:var(--accent);font:400 44px Anton,Impact,sans-serif}
+.public-landing .guest-menu-card-copy{min-width:0;padding:14px;display:flex;flex-direction:column;align-items:flex-start}
+.public-landing .guest-menu-card-copy>small,.public-landing .guest-checkout-title small{color:var(--accent);font-size:9px;letter-spacing:.14em;font-weight:800}
+.public-landing .guest-menu-card-copy h4{margin:6px 0;font-size:15px;line-height:1.25;color:var(--text)}
+.public-landing .guest-menu-card-copy p{margin:0 0 8px;color:color-mix(in srgb,var(--text) 70%,transparent);font-size:11px;line-height:1.4}
+.public-landing .guest-menu-card-bottom{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:10px}
+.public-landing .guest-menu-card-bottom strong{color:var(--accent);font-size:13px}
+.public-landing .guest-menu-card-bottom button,.public-landing .guest-order-success button{border:0;border-radius:6px;background:var(--accent);color:var(--ink);padding:8px 10px;font-size:11px;font-weight:800;cursor:pointer}
+.public-landing .guest-menu-card-bottom button span{font-size:16px;padding-left:4px}
+.public-landing .guest-variant-label{display:grid;gap:5px;width:100%;margin-top:8px;color:color-mix(in srgb,var(--text) 70%,transparent);font-size:10px}
+.public-landing .guest-variant-label select,.public-landing .guest-order-form input,.public-landing .guest-order-form select,.public-landing .guest-order-form textarea{width:100%;min-width:0;padding:10px;border:1px solid color-mix(in srgb,var(--text) 20%,transparent);border-radius:6px;background:color-mix(in srgb,var(--text) 8%,var(--surface-bg,#191919));color:var(--text);font:inherit}
+.public-landing .guest-checkout-card{padding:18px}
+.public-landing .guest-checkout-title{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid color-mix(in srgb,var(--text) 17%,transparent)}
+.public-landing .guest-checkout-title h4{margin:4px 0 0;font:400 24px Anton,Impact,sans-serif;color:var(--text)}
+.public-landing .guest-checkout-title>span{color:var(--accent);font-size:11px}
+.public-landing .guest-empty{padding:24px 12px;text-align:center;color:color-mix(in srgb,var(--text) 63%,transparent);font-size:12px}
+.public-landing .guest-cart-lines{max-height:260px;overflow:auto}
+.public-landing .guest-cart-line{display:flex;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid color-mix(in srgb,var(--text) 12%,transparent)}
+.public-landing .guest-cart-line>div{display:grid;gap:4px}
+.public-landing .guest-cart-line strong{font-size:12px;color:var(--text)}
+.public-landing .guest-cart-line small{font-size:10px;color:color-mix(in srgb,var(--text) 65%,transparent)}
+.public-landing .guest-cart-line>b{font-size:11px;color:var(--accent);white-space:nowrap}
+.public-landing .guest-qty{display:flex;align-items:center;gap:9px;margin-top:3px}
+.public-landing .guest-qty button{width:23px;height:23px;border:1px solid color-mix(in srgb,var(--text) 25%,transparent);border-radius:50%;background:transparent;color:var(--text);cursor:pointer}
+.public-landing .guest-qty span{font-size:11px}
+.public-landing .guest-order-total{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid color-mix(in srgb,var(--text) 17%,transparent);font-size:12px}
+.public-landing .guest-order-total strong{color:var(--accent)}
+.public-landing .guest-order-form{display:grid;gap:11px;padding-top:14px}
+.public-landing .guest-order-form-title{display:grid;gap:3px;margin-bottom:2px}
+.public-landing .guest-order-form-title strong{font-size:14px;color:var(--text)}
+.public-landing .guest-order-form-title span,.public-landing .guest-order-footnote{font-size:10px;color:color-mix(in srgb,var(--text) 65%,transparent);line-height:1.5}
+.public-landing .guest-order-form>label{display:grid;gap:5px;font-size:10px;font-weight:700;color:var(--text)}
+.public-landing .guest-order-form label small{font-size:9px;font-weight:400;color:color-mix(in srgb,var(--text) 58%,transparent)}
+.public-landing .guest-order-form input::placeholder,.public-landing .guest-order-form textarea::placeholder{color:color-mix(in srgb,var(--text) 45%,transparent)}
+.public-landing .guest-submit-button{min-height:44px;border:0;border-radius:6px;background:var(--accent);color:var(--ink);font-weight:900;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+.public-landing .guest-submit-button:disabled{opacity:.5;cursor:not-allowed}
+.public-landing .guest-order-footnote{margin:0}
+.public-landing .guest-order-alert,.public-landing .guest-order-success{margin:0 0 18px;padding:14px 16px;border-radius:10px;background:color-mix(in srgb,#ef4444 13%,var(--surface-bg,#191919));color:var(--text);font-size:13px}
+.public-landing .guest-order-success{display:grid;gap:8px;background:color-mix(in srgb,#22c55e 12%,var(--surface-bg,#191919))}
+.public-landing .guest-order-success strong{color:var(--accent)}
+.public-landing .guest-order-success button{justify-self:start;margin-top:5px}
+@media(max-width:900px){.public-landing .guest-order-layout{grid-template-columns:1fr}.public-landing .guest-checkout-card{max-width:none}}
+@media(max-width:600px){.public-landing .guest-order-section{padding:38px 18px}.public-landing .guest-order-heading{align-items:flex-start}.public-landing .guest-order-heading h3{font-size:48px}.public-landing .guest-order-badge{font-size:10px;padding:8px 10px}.public-landing .guest-menu-grid{grid-template-columns:1fr}.public-landing .guest-menu-card{grid-template-columns:32% 1fr}.public-landing .guest-menu-card,.public-landing .guest-menu-card>img,.public-landing .guest-menu-placeholder{min-height:148px}}</style>

@@ -7,6 +7,8 @@ use App\Models\Central\Restaurant;
 use App\Models\Central\Subscription;
 use App\Models\SystemSetting;
 use App\Models\Offer;
+use App\Models\MenuItem;
+use App\Models\RestaurantTable;
 use App\Services\Tenant\TenantConnectionManager;
 use App\Services\SubscriptionLifecycleService;
 use Illuminate\Http\JsonResponse;
@@ -88,6 +90,18 @@ class TenantEntryController extends Controller
                     ],
                     'landing_page_settings' => $this->landingPageSettings($settings?->landing_page_settings ?? []),
                     'promotions' => $promotions,
+                    'menu_items' => MenuItem::query()
+                        ->where('is_available', true)
+                        ->whereHas('category', fn ($query) => $query->where('is_available', true))
+                        ->with([
+                            'category:id,category_name',
+                            'variants' => fn ($query) => $query->available()->orderBy('price'),
+                        ])
+                        ->orderBy('menu_name')
+                        ->get(['id', 'menu_category_id', 'menu_name', 'description', 'price', 'image_path']),
+                    'available_tables' => RestaurantTable::availableNow()
+                        ->orderBy('table_name')
+                        ->get(['id', 'table_name', 'capacity', 'section']),
                 ],
                 'errors' => null,
             ]);
