@@ -41,8 +41,7 @@ class PublicLandingOrderController extends Controller
 
         try {
             $connectionManager->connect($restaurant);
-            $checkoutConnection = config('tenancy.mode') === 'single_database' ? 'central' : 'tenant';
-            if (! Schema::connection($checkoutConnection)->hasTable('order_stripe_checkouts')) {
+            if (! Schema::connection('tenant')->hasTable('order_stripe_checkouts')) {
                 return response()->json(['success' => false, 'message' => 'Online checkout is not ready on the server. Please run the latest tenant migrations, then try again.'], 503);
             }
             $data = Validator::make($request->all(), [
