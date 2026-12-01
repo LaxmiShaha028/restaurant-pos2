@@ -102,8 +102,9 @@
                   <label>Birthday <small>(optional)</small><input v-model="guestOrderForm.date_of_birth" type="date" :max="today"></label>
                   <label>Table / order type<select v-model="guestOrderForm.restaurant_table_id"><option value="">Walk-in / takeaway &middot; no table</option><option v-for="table in publicTables" :key="table.id" :value="String(table.id)">{{ table.table_name }} &middot; {{ table.capacity }} seats</option></select></label>
                   <label>Order note <small>(optional)</small><textarea v-model.trim="guestOrderForm.order_note" maxlength="2000" rows="2" placeholder="Allergies or special requests"></textarea></label>
-                  <button class="guest-submit-button" type="submit" :disabled="isSubmittingGuestOrder || !guestCart.length">{{ isSubmittingGuestOrder ? 'Sending order...' : 'Place order - ' + money(guestCartTotal) }}</button>
-                  <small class="guest-order-footnote">Payment is collected at the restaurant. Your order will appear in the restaurants order management.</small>
+                  <label>Payment option<select v-model="guestPaymentOption"><option value="restaurant">Pay at restaurant</option><option value="stripe">Pay online by card</option></select></label>
+                  <button class="guest-submit-button" type="submit" :disabled="isSubmittingGuestOrder || !guestCart.length">{{ isSubmittingGuestOrder ? (guestPaymentOption === 'stripe' ? 'Opening secure payment...' : 'Sending order...') : (guestPaymentOption === 'stripe' ? 'Pay online - ' : 'Place order - ') + money(guestCartTotal) }}</button>
+                  <small class="guest-order-footnote">{{ guestPaymentOption === 'stripe' ? 'Secure card payment is processed by Stripe. Your order is confirmed after payment.' : 'Payment is collected at the restaurant. Your order will appear in the restaurants order management.' }}</small>
                 </form>
               </aside>
             </div>
@@ -306,6 +307,7 @@ const guestMenuPageSize = 10
 const guestVariantSelections = reactive({})
 const guestCart = ref([])
 const guestOrderForm = reactive({ customer_name: '', customer_phone: '', customer_email: '', date_of_birth: '', restaurant_table_id: '', order_note: '' })
+const guestPaymentOption = ref('restaurant')
 const isSubmittingGuestOrder = ref(false)
 const publicOrderError = ref('')
 const publicOrderSuccess = ref(null)
@@ -400,12 +402,25 @@ async function submitGuestOrder() {
   isSubmittingGuestOrder.value = true
   try {
     const tenantKey = encodeURIComponent(String(route.params.tenantKey || ''))
-    const response = await api.post(`/public/landing-page/${tenantKey}/orders`, {
+    const payload = {
       ...guestOrderForm,
       restaurant_table_id: guestOrderForm.restaurant_table_id || null,
       fulfillment_type: guestOrderForm.restaurant_table_id ? 'dine_in' : 'takeaway',
       items: guestCart.value.map((line) => ({ menu_item_id: line.item.id, menu_item_variant_id: line.variantId, quantity: line.quantity })),
-    })
+    }
+    if (guestPaymentOption.value === 'stripe') {
+      const checkout = await api.post(`/public/landing-page/${tenantKey}/orders/stripe/checkout`, payload)
+      const checkoutUrl = checkout?.data?.data?.checkout_url
+      if (!checkoutUrl) throw new Error('Secure payment could not be started. Please try again or choose pay at restaurant.')
+      sessionStorage.setItem('guest_stripe_checkout', JSON.stringify({
+        guestOrderForm: { ...guestOrderForm },
+        items: guestCart.value.map((line) => ({ item: line.item, variantId: line.variantId, unitPrice: line.unitPrice, quantity: line.quantity })),
+        variants: { ...guestVariantSelections },
+      }))
+      window.location.assign(checkoutUrl)
+      return
+    }
+    const response = await api.post(`/public/landing-page/${tenantKey}/orders`, payload)
     publicOrderSuccess.value = response?.data?.data || null
     if (!publicOrderSuccess.value?.order_number) throw new Error('Order confirmation was not returned. Please contact the restaurant before placing another order.')
     guestCart.value = []
@@ -421,6 +436,53 @@ async function submitGuestOrder() {
 function startAnotherGuestOrder() {
   publicOrderSuccess.value = null
   Object.assign(guestOrderForm, { customer_name: '', customer_phone: '', customer_email: '', date_of_birth: '', restaurant_table_id: '', order_note: '' })
+}
+
+async function confirmGuestStripeReturn() {
+  const sessionId = String(route.query?.stripe_guest_session || '')
+  if (sessionId) {
+    publicOrderError.value = ''
+    isSubmittingGuestOrder.value = true
+    try {
+      const tenantKey = encodeURIComponent(String(route.params.tenantKey || ''))
+      const pending = sessionStorage.getItem('guest_stripe_checkout')
+      if (pending) {
+        const saved = JSON.parse(pending)
+        Object.assign(guestOrderForm, saved.guestOrderForm || {})
+        guestCart.value = Array.isArray(saved.items) ? saved.items : []
+        Object.assign(guestVariantSelections, saved.variants || {})
+      }
+      const response = await api.post(`/public/landing-page/${tenantKey}/orders/stripe/confirm`, { session_id: sessionId })
+      publicOrderSuccess.value = response?.data?.data || null
+      if (!publicOrderSuccess.value?.order_number) throw new Error('Payment was received but order confirmation was not returned. Please contact the restaurant.')
+      guestCart.value = []
+      sessionStorage.removeItem('guest_stripe_checkout')
+      guestPaymentOption.value = 'restaurant'
+    } catch (error) {
+      publicOrderError.value = error?.response?.data?.message || error?.message || 'Payment confirmation is pending. Please contact the restaurant before placing another order.'
+    } finally {
+      isSubmittingGuestOrder.value = false
+      const cleanUrl = new URL(window.location.href)
+      cleanUrl.searchParams.delete('stripe_guest_session')
+      cleanUrl.searchParams.delete('stripe_guest_cancelled')
+      window.history.replaceState({}, '', cleanUrl)
+    }
+  } else if (route.query?.stripe_guest_cancelled) {
+    const pending = sessionStorage.getItem('guest_stripe_checkout')
+    if (pending) {
+      try {
+        const saved = JSON.parse(pending)
+        Object.assign(guestOrderForm, saved.guestOrderForm || {})
+        guestCart.value = Array.isArray(saved.items) ? saved.items : []
+        Object.assign(guestVariantSelections, saved.variants || {})
+      } catch { /* Ignore invalid local checkout recovery data. */ }
+      sessionStorage.removeItem('guest_stripe_checkout')
+    }
+    publicOrderError.value = 'Online payment was cancelled. Your order was not confirmed. You can try again or choose pay at restaurant.'
+    const cleanUrl = new URL(window.location.href)
+    cleanUrl.searchParams.delete('stripe_guest_cancelled')
+    window.history.replaceState({}, '', cleanUrl)
+  }
 }
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date())
 const promotionsLoaded = ref(false)
@@ -536,6 +598,16 @@ function t(value) {
 onMounted(async () => {
   try {
     if (isPublicPage.value) {
+      const pending = sessionStorage.getItem('guest_stripe_checkout')
+      if (pending && !route.query?.stripe_guest_session && !route.query?.stripe_guest_cancelled) {
+        try {
+          const saved = JSON.parse(pending)
+          Object.assign(guestOrderForm, saved.guestOrderForm || {})
+          guestCart.value = Array.isArray(saved.items) ? saved.items : []
+          Object.assign(guestVariantSelections, saved.variants || {})
+        } catch { sessionStorage.removeItem('guest_stripe_checkout') }
+      }
+      await confirmGuestStripeReturn()
       isLoadingPublic.value = true
       const tenantKey = encodeURIComponent(String(route.params.tenantKey || ''))
       const response = await api.get(`/public/landing-page/${tenantKey}`)
@@ -550,8 +622,18 @@ onMounted(async () => {
       guestMenuPage.value = 1
       publicTables.value = Array.isArray(data.available_tables) ? data.available_tables : []
       publicMenuItems.value.forEach((item) => {
-        if (item.variants?.length) guestVariantSelections[item.id] = item.variants[0].id
+        if (item.variants?.length && !guestVariantSelections[item.id]) guestVariantSelections[item.id] = item.variants[0].id
       })
+      const recover = sessionStorage.getItem('guest_stripe_checkout')
+      if (recover && !route.query?.stripe_guest_session && !route.query?.stripe_guest_cancelled) {
+        try {
+          const saved = JSON.parse(recover)
+          guestCart.value = Array.isArray(saved.items) ? saved.items : []
+          Object.assign(guestVariantSelections, saved.variants || {})
+          Object.assign(guestOrderForm, saved.guestOrderForm || {})
+          guestPaymentOption.value = 'stripe'
+        } catch { sessionStorage.removeItem('guest_stripe_checkout') }
+      }
       return
     }
 
