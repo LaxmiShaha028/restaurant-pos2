@@ -72,14 +72,22 @@
             <div v-if="publicOrderSuccess" class="guest-order-success" role="status"><strong>Order received &middot; {{ publicOrderSuccess.order_number }}</strong><span>Your order has been sent to the restaurant. Total {{ money(publicOrderSuccess.total_amount) }} &middot; {{ publicOrderSuccess.status }}.</span><button type="button" @click="startAnotherGuestOrder">Place another order</button></div>
             <div v-else class="guest-order-layout">
               <div class="guest-menu-area">
-                <div class="guest-category-tabs"><button type="button" :class="{ active: !guestMenuCategory }" @click="guestMenuCategory = ''">All items</button><button v-for="category in publicMenuCategories" :key="category" type="button" :class="{ active: guestMenuCategory === category }" @click="guestMenuCategory = category">{{ category }}</button></div>
+                <div class="guest-category-tabs"><button type="button" :class="{ active: !guestMenuCategory }" @click="setGuestMenuCategory('')">All items</button><button v-for="category in publicMenuCategories" :key="category" type="button" :class="{ active: guestMenuCategory === category }" @click="setGuestMenuCategory(category)">{{ category }}</button></div>
                 <div v-if="!filteredPublicMenuItems.length" class="guest-empty">No menu items are available right now.</div>
                 <div class="guest-menu-grid">
-                  <article v-for="item in filteredPublicMenuItems" :key="item.id" class="guest-menu-card">
+                  <article v-for="item in paginatedPublicMenuItems" :key="item.id" class="guest-menu-card">
                     <img :src="publicMenuItemImage(item)" :alt="item.menu_name" loading="lazy" @error="handlePublicMenuImageError($event, item)">
                     <div class="guest-menu-card-copy"><small>{{ item.category?.category_name || 'FAVOURITES' }}</small><h4>{{ item.menu_name }}</h4><p v-if="item.description">{{ item.description }}</p><div class="guest-menu-card-bottom"><strong>{{ money(guestMenuPrice(item)) }}</strong><button type="button" :aria-label="`Add ${item.menu_name} to order`" @click="addGuestMenuItem(item)">Add <span>+</span></button></div><label v-if="item.variants?.length" class="guest-variant-label">Choose size<select v-model="guestVariantSelections[item.id]"><option v-for="variant in item.variants" :key="variant.id" :value="variant.id">{{ variant.variant_name }} &middot; {{ money(variant.price) }}</option></select></label></div>
                   </article>
                 </div>
+                <nav v-if="guestMenuPageCount > 1" class="guest-menu-pagination" aria-label="Menu pages">
+                  <span>Showing {{ guestMenuPageStart }}-{{ guestMenuPageEnd }} of {{ filteredPublicMenuItems.length }}</span>
+                  <div class="guest-menu-page-buttons">
+                    <button type="button" :disabled="guestMenuPage === 1" aria-label="Previous menu page" @click="changeGuestMenuPage(guestMenuPage - 1)">Previous</button>
+                    <button v-for="page in guestMenuPageCount" :key="page" type="button" :aria-label="`Menu page ${page}`" :aria-current="guestMenuPage === page ? 'page' : undefined" @click="changeGuestMenuPage(page)">{{ page }}</button>
+                    <button type="button" :disabled="guestMenuPage === guestMenuPageCount" aria-label="Next menu page" @click="changeGuestMenuPage(guestMenuPage + 1)">Next</button>
+                  </div>
+                </nav>
               </div>
               <aside class="guest-checkout-card">
                 <div class="guest-checkout-title"><div><small>YOUR ORDER</small><h4>At the table</h4></div><span>{{ guestCartQuantity }} items</span></div>
@@ -293,6 +301,8 @@ const activePromotions = ref([])
 const publicMenuItems = ref([])
 const publicTables = ref([])
 const guestMenuCategory = ref('')
+const guestMenuPage = ref(1)
+const guestMenuPageSize = 10
 const guestVariantSelections = reactive({})
 const guestCart = ref([])
 const guestOrderForm = reactive({ customer_name: '', customer_phone: '', customer_email: '', date_of_birth: '', restaurant_table_id: '', order_note: '' })
@@ -353,6 +363,15 @@ function handlePublicMenuImageError(event, item) {
   image.dataset.fallbackApplied = 'true'
   image.src = publicFoodPhotoFallback(item)
 }
+function setGuestMenuCategory(category) {
+  guestMenuCategory.value = category
+  guestMenuPage.value = 1
+}
+
+function changeGuestMenuPage(page) {
+  guestMenuPage.value = Math.min(Math.max(1, page), guestMenuPageCount.value)
+}
+
 function selectedGuestVariant(item) {
   return item.variants?.find((variant) => String(variant.id) === String(guestVariantSelections[item.id])) || null
 }
@@ -426,6 +445,13 @@ const publicMenuCategories = computed(() => [...new Set(publicMenuItems.value.ma
 const filteredPublicMenuItems = computed(() => guestMenuCategory.value
   ? publicMenuItems.value.filter((item) => item.category?.category_name === guestMenuCategory.value)
   : publicMenuItems.value)
+const guestMenuPageCount = computed(() => Math.max(1, Math.ceil(filteredPublicMenuItems.value.length / guestMenuPageSize)))
+const paginatedPublicMenuItems = computed(() => {
+  const start = (guestMenuPage.value - 1) * guestMenuPageSize
+  return filteredPublicMenuItems.value.slice(start, start + guestMenuPageSize)
+})
+const guestMenuPageStart = computed(() => filteredPublicMenuItems.value.length ? (guestMenuPage.value - 1) * guestMenuPageSize + 1 : 0)
+const guestMenuPageEnd = computed(() => Math.min(guestMenuPage.value * guestMenuPageSize, filteredPublicMenuItems.value.length))
 const guestCartQuantity = computed(() => guestCart.value.reduce((sum, line) => sum + line.quantity, 0))
 const guestCartTotal = computed(() => guestCart.value.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0))
 
@@ -521,6 +547,7 @@ onMounted(async () => {
       }
       setPromotions(data.promotions || [])
       publicMenuItems.value = Array.isArray(data.menu_items) ? data.menu_items : []
+      guestMenuPage.value = 1
       publicTables.value = Array.isArray(data.available_tables) ? data.available_tables : []
       publicMenuItems.value.forEach((item) => {
         if (item.variants?.length) guestVariantSelections[item.id] = item.variants[0].id
@@ -824,4 +851,8 @@ function clearHeroImage() {
 .public-landing .guest-order-success strong{color:var(--accent)}
 .public-landing .guest-order-success button{justify-self:start;margin-top:5px}
 @media(max-width:900px){.public-landing .guest-order-layout{grid-template-columns:1fr}.public-landing .guest-checkout-card{max-width:none}}
-@media(max-width:600px){.public-landing .guest-order-section{padding:38px 18px}.public-landing .guest-order-heading{align-items:flex-start}.public-landing .guest-order-heading h3{font-size:48px}.public-landing .guest-order-badge{font-size:10px;padding:8px 10px}.public-landing .guest-menu-grid{grid-template-columns:1fr}.public-landing .guest-menu-card{grid-template-columns:32% 1fr}.public-landing .guest-menu-card,.public-landing .guest-menu-card>img,.public-landing .guest-menu-placeholder{min-height:148px}}</style>
+@media(max-width:600px){.public-landing .guest-order-section{padding:38px 18px}.public-landing .guest-order-heading{align-items:flex-start}.public-landing .guest-order-heading h3{font-size:48px}.public-landing .guest-order-badge{font-size:10px;padding:8px 10px}.public-landing .guest-menu-grid{grid-template-columns:1fr}.public-landing .guest-menu-card{grid-template-columns:32% 1fr}.public-landing .guest-menu-card,.public-landing .guest-menu-card>img,.public-landing .guest-menu-placeholder{min-height:148px}}.public-landing .guest-menu-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding:12px 0;color:color-mix(in srgb,var(--text) 68%,transparent);font-size:11px}
+.public-landing .guest-menu-page-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.public-landing .guest-menu-page-buttons button{min-width:34px;height:34px;padding:0 9px;border:1px solid color-mix(in srgb,var(--text) 24%,transparent);border-radius:6px;background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.public-landing .guest-menu-page-buttons button[aria-current="page"]{border-color:var(--accent);background:var(--accent);color:var(--ink);font-weight:800}
+.public-landing .guest-menu-page-buttons button:disabled{opacity:.4;cursor:not-allowed}</style>
