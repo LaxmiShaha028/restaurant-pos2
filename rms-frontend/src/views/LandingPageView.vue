@@ -67,6 +67,7 @@
             <div class="food-art"><img :src="heroImagePreview || form.heroImage || defaultHeroImage" alt="Restaurant featured food" /></div>
           </section>
                     <section v-if="isPublicPage" id="guest-order" class="guest-order-section">
+            <div v-if="guestAddNotice" class="guest-add-toast" role="status" aria-live="polite"><span aria-hidden="true">✓</span>{{ guestAddNotice }}</div>
             <div class="guest-order-heading"><div><span class="guest-order-kicker">ORDER DIRECT &middot; NO ACCOUNT NEEDED</span><h3>Good food,<br><em>your way.</em></h3><p>Choose your favourites, add your details, then pick a table or place a walk-in order.</p></div><span class="guest-order-badge">{{ publicMenuItems.length }} dishes</span></div>
             <div v-if="publicOrderError" class="guest-order-alert" role="alert">{{ publicOrderError }}</div>
             <div v-if="publicOrderSuccess" class="guest-order-success" role="status"><strong>Order received &middot; {{ publicOrderSuccess.order_number }}</strong><span>Your order has been sent to the restaurant. Total {{ money(publicOrderSuccess.total_amount) }} &middot; {{ publicOrderSuccess.status }}.</span><button type="button" @click="startAnotherGuestOrder">Place another order</button></div>
@@ -77,7 +78,7 @@
                 <div class="guest-menu-grid">
                   <article v-for="item in paginatedPublicMenuItems" :key="item.id" class="guest-menu-card">
                     <img :src="publicMenuItemImage(item)" :alt="item.menu_name" loading="lazy" @error="handlePublicMenuImageError($event, item)">
-                    <div class="guest-menu-card-copy"><small>{{ item.category?.category_name || 'FAVOURITES' }}</small><h4>{{ item.menu_name }}</h4><p v-if="item.description">{{ item.description }}</p><p v-if="guestMenuIngredients(item)" class="guest-menu-ingredients"><strong>Ingredients:</strong> {{ guestMenuIngredients(item) }}</p><div class="guest-menu-card-bottom"><strong>{{ money(guestMenuPrice(item)) }}</strong><button type="button" :aria-label="`Add ${item.menu_name} to order`" @click="addGuestMenuItem(item)">Add <span>+</span></button></div><label v-if="item.variants?.length" class="guest-variant-label">Choose size<select v-model="guestVariantSelections[item.id]"><option v-for="variant in item.variants" :key="variant.id" :value="variant.id">{{ variant.variant_name }} &middot; {{ money(variant.price) }}</option></select></label></div>
+                    <div class="guest-menu-card-copy"><small>{{ item.category?.category_name || 'FAVOURITES' }}</small><h4>{{ item.menu_name }}</h4><p v-if="item.description">{{ item.description }}</p><p v-if="guestMenuIngredients(item)" class="guest-menu-ingredients"><strong>Ingredients:</strong> {{ guestMenuIngredients(item) }}</p><div class="guest-menu-card-bottom"><strong>{{ money(guestMenuPrice(item)) }}</strong><button type="button" :class="{ 'is-added': recentlyAddedItemId === item.id }" :aria-label="`${recentlyAddedItemId === item.id ? 'Added' : 'Add'} ${item.menu_name} to order`" @click="addGuestMenuItem(item)">{{ recentlyAddedItemId === item.id ? 'Added' : 'Add' }} <span>{{ recentlyAddedItemId === item.id ? '✓' : '+' }}</span></button></div><label v-if="item.variants?.length" class="guest-variant-label">Choose size<select v-model="guestVariantSelections[item.id]"><option v-for="variant in item.variants" :key="variant.id" :value="variant.id">{{ variant.variant_name }} &middot; {{ money(variant.price) }}</option></select></label></div>
                   </article>
                 </div>
                 <nav v-if="guestMenuPageCount > 1" class="guest-menu-pagination" aria-label="Menu pages">
@@ -306,6 +307,9 @@ const guestMenuPage = ref(1)
 const guestMenuPageSize = 10
 const guestVariantSelections = reactive({})
 const guestCart = ref([])
+const guestAddNotice = ref('')
+const recentlyAddedItemId = ref(null)
+let guestAddNoticeTimer
 const guestOrderForm = reactive({ customer_name: '', customer_phone: '', customer_email: '', date_of_birth: '', restaurant_table_id: '', order_note: '' })
 const guestPaymentOption = ref('restaurant')
 const isSubmittingGuestOrder = ref(false)
@@ -403,6 +407,13 @@ function addGuestMenuItem(item) {
   const existing = guestCart.value.find((line) => line.item.id === item.id && String(line.variantId || '') === String(variantId || ''))
   if (existing) existing.quantity += 1
   else guestCart.value.push({ item, variantId, variant, unitPrice: guestMenuPrice(item), quantity: 1 })
+  recentlyAddedItemId.value = item.id
+  guestAddNotice.value = `${item.menu_name} added to your order · ${guestCartQuantity.value} ${guestCartQuantity.value === 1 ? 'item' : 'items'} in cart`
+  window.clearTimeout(guestAddNoticeTimer)
+  guestAddNoticeTimer = window.setTimeout(() => {
+    guestAddNotice.value = ''
+    recentlyAddedItemId.value = null
+  }, 2600)
 }
 
 function changeGuestQuantity(line, amount) {
@@ -916,6 +927,8 @@ function clearHeroImage() {
 .public-landing .guest-menu-card-bottom strong{color:var(--accent);font-size:13px}
 .public-landing .guest-menu-card-bottom button,.public-landing .guest-order-success button{border:0;border-radius:6px;background:var(--accent);color:var(--ink);padding:8px 10px;font-size:11px;font-weight:800;cursor:pointer}
 .public-landing .guest-menu-card-bottom button span{font-size:16px;padding-left:4px}
+.public-landing .guest-menu-card-bottom button{transition:background .18s ease,transform .18s ease}.public-landing .guest-menu-card-bottom button:active{transform:scale(.96)}.public-landing .guest-menu-card-bottom button.is-added{background:#36b879;color:#071b12}
+.public-landing .guest-add-toast{position:fixed;z-index:1000;top:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 28px);padding:13px 18px;border:1px solid color-mix(in srgb,var(--accent) 48%,transparent);border-radius:12px;background:var(--surface-bg,#191919);color:var(--text,#fff);box-shadow:0 12px 36px #0008;font-size:14px;font-weight:700;animation:guest-toast-in .2s ease-out}.public-landing .guest-add-toast span{display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:50%;background:#36b879;color:#071b12;font-size:14px}@keyframes guest-toast-in{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
 .public-landing .guest-variant-label{display:grid;gap:5px;width:100%;margin-top:8px;color:color-mix(in srgb,var(--text) 70%,transparent);font-size:10px}
 .public-landing .guest-variant-label select,.public-landing .guest-order-form input,.public-landing .guest-order-form select,.public-landing .guest-order-form textarea{width:100%;min-width:0;padding:10px;border:1px solid color-mix(in srgb,var(--text) 20%,transparent);border-radius:6px;background:color-mix(in srgb,var(--text) 8%,var(--surface-bg,#191919));color:var(--text);font:inherit}
 .public-landing .guest-checkout-card{padding:18px}
@@ -949,7 +962,7 @@ function clearHeroImage() {
 .public-landing .guest-order-success strong{color:var(--accent)}
 .public-landing .guest-order-success button{justify-self:start;margin-top:5px}
 @media(max-width:900px){.public-landing .guest-order-layout{grid-template-columns:1fr}.public-landing .guest-checkout-card{max-width:none}}
-@media(max-width:600px){.public-landing .guest-order-section{padding:38px 18px}.public-landing .guest-order-heading{align-items:flex-start}.public-landing .guest-order-heading h3{font-size:48px}.public-landing .guest-order-badge{font-size:10px;padding:8px 10px}.public-landing .guest-menu-grid{grid-template-columns:1fr}.public-landing .guest-menu-card{grid-template-columns:32% 1fr}.public-landing .guest-menu-card,.public-landing .guest-menu-card>img,.public-landing .guest-menu-placeholder{min-height:148px}}.public-landing .guest-menu-pagination{display:flex;align-items:center;justify-content:flex-end;gap:20px;flex-wrap:wrap;margin-top:18px;padding:12px 0;color:color-mix(in srgb,var(--text) 68%,transparent);font-size:11px}
+@media(max-width:600px){.public-landing .guest-add-toast{top:10px;width:calc(100vw - 28px);justify-content:center;padding:12px 14px;font-size:13px}.public-landing .guest-order-section{padding:38px 18px}.public-landing .guest-order-heading{align-items:flex-start}.public-landing .guest-order-heading h3{font-size:48px}.public-landing .guest-order-badge{font-size:10px;padding:8px 10px}.public-landing .guest-menu-grid{grid-template-columns:1fr}.public-landing .guest-menu-card{grid-template-columns:32% 1fr}.public-landing .guest-menu-card,.public-landing .guest-menu-card>img,.public-landing .guest-menu-placeholder{min-height:148px}}.public-landing .guest-menu-pagination{display:flex;align-items:center;justify-content:flex-end;gap:20px;flex-wrap:wrap;margin-top:18px;padding:12px 0;color:color-mix(in srgb,var(--text) 68%,transparent);font-size:11px}
 .public-landing .guest-menu-page-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .public-landing .guest-menu-page-indicator{min-height:34px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;border:1px solid color-mix(in srgb,var(--accent) 65%,transparent);border-radius:6px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);font-size:14px;font-weight:700;white-space:nowrap}
 .public-landing .guest-menu-page-buttons button{min-width:34px;height:34px;padding:0 9px;border:1px solid color-mix(in srgb,var(--text) 24%,transparent);border-radius:6px;background:transparent;color:var(--text);font:inherit;cursor:pointer}
