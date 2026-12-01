@@ -12,6 +12,8 @@ use App\Services\Tenant\TenantConnectionManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -39,6 +41,10 @@ class PublicLandingOrderController extends Controller
 
         try {
             $connectionManager->connect($restaurant);
+            $checkoutConnection = config('tenancy.mode') === 'single_database' ? 'central' : 'tenant';
+            if (! Schema::connection($checkoutConnection)->hasTable('order_stripe_checkouts')) {
+                return response()->json(['success' => false, 'message' => 'Online checkout is not ready on the server. Please run the latest tenant migrations, then try again.'], 503);
+            }
             $data = Validator::make($request->all(), [
                 'customer_name' => ['required', 'string', 'min:2', 'max:150'],
                 'customer_phone' => ['required', 'string', 'min:7', 'max:30'],
@@ -99,7 +105,15 @@ class PublicLandingOrderController extends Controller
             throw $exception;
         } catch (Throwable $exception) {
             report($exception);
-            return response()->json(['success' => false, 'message' => 'Unable to start online payment. The order may have been saved unpaid; please contact the restaurant before retrying.'], 502);
+            Log::error('Public website Stripe checkout failed.', [
+                'tenant_key' => strtolower($tenantKey),
+                'exception' => $exception::class,
+                'error' => $exception->getMessage(),
+            ]);
+            $message = app()->isLocal()
+                ? 'Unable to start online payment: '.$exception->getMessage()
+                : 'Unable to start online payment. Check the API server log for the checkout error.';
+            return response()->json(['success' => false, 'message' => $message.' The order may have been saved unpaid; verify Order Management before retrying.'], 502);
         } finally {
             $connectionManager->disconnect();
         }
