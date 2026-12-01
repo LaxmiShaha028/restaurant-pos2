@@ -76,8 +76,7 @@
                 <div v-if="!filteredPublicMenuItems.length" class="guest-empty">No menu items are available right now.</div>
                 <div class="guest-menu-grid">
                   <article v-for="item in filteredPublicMenuItems" :key="item.id" class="guest-menu-card">
-                    <img v-if="item.image_url" :src="item.image_url" :alt="item.menu_name" loading="lazy">
-                    <div v-else class="guest-menu-placeholder" aria-hidden="true">{{ item.menu_name?.slice(0, 1) }}</div>
+                    <img :src="publicMenuItemImage(item)" :alt="item.menu_name" loading="lazy" @error="handlePublicMenuImageError($event, item)">
                     <div class="guest-menu-card-copy"><small>{{ item.category?.category_name || 'FAVOURITES' }}</small><h4>{{ item.menu_name }}</h4><p v-if="item.description">{{ item.description }}</p><div class="guest-menu-card-bottom"><strong>{{ money(guestMenuPrice(item)) }}</strong><button type="button" :aria-label="`Add ${item.menu_name} to order`" @click="addGuestMenuItem(item)">Add <span>+</span></button></div><label v-if="item.variants?.length" class="guest-variant-label">Choose size<select v-model="guestVariantSelections[item.id]"><option v-for="variant in item.variants" :key="variant.id" :value="variant.id">{{ variant.variant_name }} &middot; {{ money(variant.price) }}</option></select></label></div>
                   </article>
                 </div>
@@ -301,6 +300,59 @@ const isSubmittingGuestOrder = ref(false)
 const publicOrderError = ref('')
 const publicOrderSuccess = ref(null)
 
+const publicImageBackend = (import.meta.env.VITE_BACKEND_URL || import.meta.env.VITE_API_ORIGIN || window.location.origin).replace(/\/+$/, '')
+
+function publicFoodPhotoFallback(item) {
+  const name = String(item?.menu_name || item?.name || '').toLowerCase()
+  const category = String(item?.category?.category_name || '').toLowerCase()
+  let photo = 'chicken-biryani.jpg'
+
+  if (name.includes('pepperoni')) photo = 'pepperoni-pizza.jpg'
+  else if (name.includes('pizza') || category.includes('pizza')) photo = 'chicken-pizza.jpg'
+  else if (name.includes('momo')) photo = 'chicken-wings.jpg'
+  else if (name.includes('shawarma')) photo = 'beef-burger.jpg'
+  else if (name.includes('khichuri')) photo = 'beef-tehari.jpg'
+  else if (name.includes('fried rice')) photo = 'chicken-biryani.jpg'
+  else if (name.includes('kala bhuna') || name.includes('steak')) photo = 'beef-tehari.jpg'
+  else if (name.includes('burger') && name.includes('beef')) photo = 'beef-burger.jpg'
+  else if (name.includes('burger') || category.includes('burger')) photo = 'chicken-burger.jpg'
+  else if (name.includes('fries')) photo = 'french-fries.jpg'
+  else if (name.includes('wing') || name.includes('nugget')) photo = 'chicken-wings.jpg'
+  else if (name.includes('biryani') || name.includes('rice') || name.includes('polao') || name.includes('tehari') || name.includes('kacchi')) photo = 'chicken-biryani.jpg'
+  else if (name.includes('beef')) photo = 'beef-tehari.jpg'
+  else if (name.includes('coffee') || name.includes('cappuccino') || name.includes('macchiato') || name.includes('americano')) photo = 'cold-coffee.jpg'
+  else if (name.includes('lemon') || name.includes('juice') || name.includes('lassi')) photo = 'lemon-juice.jpg'
+  else if (name.includes('drink') || name.includes('chai')) photo = 'soft-drink.jpg'
+  else if (name.includes('ice cream') || name.includes('sundae') || name.includes('custard') || name.includes('mousse')) photo = 'vanilla-ice-cream.jpg'
+  else if (name.includes('brownie') || name.includes('cake') || name.includes('tiramisu') || name.includes('cheesecake')) photo = 'chocolate-brownie.jpg'
+
+  return `${window.location.origin}/food-photos/${photo}`
+}
+
+function publicMenuItemImage(item) {
+  let image = String(item?.image_url || item?.image || item?.image_path || item?.photo || '').trim()
+  const foodPhotoMatch = image.match(/(?:^|\/)food-photos\/(.+)$/i)
+  if (foodPhotoMatch && !image.includes('/storage/')) {
+    return `${window.location.origin}/food-photos/${foodPhotoMatch[1]}`
+  }
+  if (!image) return publicFoodPhotoFallback(item)
+  if (/^https?:\/\//i.test(image)) {
+    return image.includes('/storage/')
+      ? `${publicImageBackend}${image.slice(image.indexOf('/storage/'))}`
+      : image
+  }
+  image = image.replace(/^\/+/, '').replace(/^public\//, '')
+  return image.startsWith('storage/')
+    ? `${publicImageBackend}/${image}`
+    : `${publicImageBackend}/storage/${image}`
+}
+
+function handlePublicMenuImageError(event, item) {
+  const image = event?.target
+  if (!image || image.dataset.fallbackApplied === 'true') return
+  image.dataset.fallbackApplied = 'true'
+  image.src = publicFoodPhotoFallback(item)
+}
 function selectedGuestVariant(item) {
   return item.variants?.find((variant) => String(variant.id) === String(guestVariantSelections[item.id])) || null
 }
