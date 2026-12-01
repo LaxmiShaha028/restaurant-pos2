@@ -77,11 +77,7 @@
                 <div class="guest-menu-grid">
                   <article v-for="item in paginatedPublicMenuItems" :key="item.id" class="guest-menu-card">
                     <img :src="publicMenuItemImage(item)" :alt="item.menu_name" loading="lazy" @error="handlePublicMenuImageError($event, item)">
-<<<<<<< HEAD
                     <div class="guest-menu-card-copy"><small>{{ item.category?.category_name || 'FAVOURITES' }}</small><h4>{{ item.menu_name }}</h4><p v-if="item.description">{{ item.description }}</p><p v-if="item.ingredients" class="guest-menu-ingredients"><strong>Ingredients:</strong> {{ item.ingredients }}</p><div class="guest-menu-card-bottom"><strong>{{ money(guestMenuPrice(item)) }}</strong><button type="button" :aria-label="`Add ${item.menu_name} to order`" @click="addGuestMenuItem(item)">Add <span>+</span></button></div><label v-if="item.variants?.length" class="guest-variant-label">Choose size<select v-model="guestVariantSelections[item.id]"><option v-for="variant in item.variants" :key="variant.id" :value="variant.id">{{ variant.variant_name }} &middot; {{ money(variant.price) }}</option></select></label></div>
-=======
-                    <div class="guest-menu-card-copy"><small>{{ item.category?.category_name || 'FAVOURITES' }}</small><h4>{{ item.menu_name }}</h4><p v-if="item.description">{{ item.description }}</p><p v-if="item.ingredients" class="guest-menu-ingredients"><span>Ingredients</span> {{ item.ingredients }}</p><div class="guest-menu-card-bottom"><strong>{{ money(guestMenuPrice(item)) }}</strong><button type="button" :aria-label="`Add ${item.menu_name} to order`" @click="addGuestMenuItem(item)">Add <span>+</span></button></div><label v-if="item.variants?.length" class="guest-variant-label">Choose size<select v-model="guestVariantSelections[item.id]"><option v-for="variant in item.variants" :key="variant.id" :value="variant.id">{{ variant.variant_name }} &middot; {{ money(variant.price) }}</option></select></label></div>
->>>>>>> 828f7c04d361810f386461eed5b28d171df6bca2
                   </article>
                 </div>
                 <nav v-if="guestMenuPageCount > 1" class="guest-menu-pagination" aria-label="Menu pages">
@@ -900,12 +896,8 @@ function clearHeroImage() {
 .public-landing .guest-menu-card-copy>small,.public-landing .guest-checkout-title small{color:var(--accent);font-size:9px;letter-spacing:.14em;font-weight:800}
 .public-landing .guest-menu-card-copy h4{margin:6px 0;font-size:15px;line-height:1.25;color:var(--text)}
 .public-landing .guest-menu-card-copy p{margin:0 0 8px;color:color-mix(in srgb,var(--text) 70%,transparent);font-size:11px;line-height:1.4}
-<<<<<<< HEAD
 .public-landing .guest-menu-card-copy p.guest-menu-ingredients{color:color-mix(in srgb,var(--text) 62%,transparent);font-size:10px}
 .public-landing .guest-menu-ingredients strong{color:var(--text);font-weight:700}
-=======
-.public-landing .guest-menu-card-copy .guest-menu-ingredients{margin-top:-3px;margin-bottom:6px;color:color-mix(in srgb,var(--text) 58%,transparent);font-size:10px;line-height:1.35}.public-landing .guest-menu-ingredients span{color:var(--accent);font-weight:800;letter-spacing:.08em;text-transform:uppercase}
->>>>>>> 828f7c04d361810f386461eed5b28d171df6bca2
 .public-landing .guest-menu-card-bottom{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:10px}
 .public-landing .guest-menu-card-bottom strong{color:var(--accent);font-size:13px}
 .public-landing .guest-menu-card-bottom button,.public-landing .guest-order-success button{border:0;border-radius:6px;background:var(--accent);color:var(--ink);padding:8px 10px;font-size:11px;font-weight:800;cursor:pointer}
