@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 use Stripe\StripeClient;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class PublicLandingOrderController extends Controller
 {
@@ -151,7 +152,19 @@ class PublicLandingOrderController extends Controller
             return response()->json(['success' => true, 'data' => ['id' => $order->id, 'order_number' => $order->order_number, 'total_amount' => (float) $order->total_amount, 'payment_status' => $order->payment_status, 'status' => $order->status]]);
         } catch (Throwable $exception) {
             report($exception);
-            return response()->json(['success' => false, 'message' => $exception instanceof ValidationException ? $exception->getMessage() : 'Payment could not be confirmed. Please contact the restaurant before retrying.'], $exception instanceof ValidationException ? 422 : 500);
+            Log::error('Public website Stripe payment confirmation failed.', [
+                'tenant_key' => strtolower($tenantKey),
+                'session_id' => $data['session_id'],
+                'exception' => $exception::class,
+                'error' => $exception->getMessage(),
+            ]);
+            if ($exception instanceof ValidationException) {
+                return response()->json(['success' => false, 'message' => $exception->getMessage()], 422);
+            }
+            if ($exception instanceof HttpExceptionInterface) {
+                return response()->json(['success' => false, 'message' => $exception->getMessage()], $exception->getStatusCode());
+            }
+            return response()->json(['success' => false, 'message' => 'Payment could not be confirmed. Check the API server log for the error; do not pay again before checking the order.'], 500);
         } finally {
             $connectionManager->disconnect();
         }

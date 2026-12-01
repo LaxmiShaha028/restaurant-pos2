@@ -88,7 +88,9 @@ class OrderPayment extends Model
         static::creating(
             function (OrderPayment $payment): void {
                 $payment->order_id = (int) $payment->order_id;
-                $payment->received_by = (int) $payment->received_by;
+                $payment->received_by = $payment->received_by === null
+                    ? null
+                    : (int) $payment->received_by;
                 $payment->amount = round(
                     (float) $payment->amount,
                     2
@@ -132,7 +134,7 @@ class OrderPayment extends Model
                     );
                 }
 
-                if ($payment->received_by <= 0) {
+                if ($payment->received_by !== null && $payment->received_by <= 0) {
                     throw new InvalidArgumentException(
                         'A valid payment receiver is required.'
                     );
