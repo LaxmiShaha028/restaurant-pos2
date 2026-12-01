@@ -98,7 +98,7 @@ class TenantEntryController extends Controller
                             'variants' => fn ($query) => $query->available()->orderBy('price'),
                         ])
                         ->orderBy('menu_name')
-                        ->get(['id', 'menu_category_id', 'menu_name', 'description', 'price', 'image_path']),
+                        ->get(['id', 'menu_category_id', 'menu_name', 'description', 'ingredients', 'price', 'image_path']),
                     'available_tables' => RestaurantTable::availableNow()
                         ->orderBy('table_name')
                         ->get(['id', 'table_name', 'capacity', 'section']),
