@@ -20,7 +20,7 @@ return new class extends Migration
             $table->decimal('amount', 12, 2);
             $table->string('currency', 3)->default('bdt');
             $table->string('status', 20)->default('pending');
-            $table->unsignedBigInteger('created_by');
+            $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('order_id')->nullable();
             $table->json('order_payload');
             $table->timestamps();

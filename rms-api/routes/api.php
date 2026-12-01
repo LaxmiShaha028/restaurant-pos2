@@ -98,6 +98,8 @@ Route::get(
 );
 
 Route::post('/public/landing-page/{tenantKey}/orders', [PublicLandingOrderController::class, 'store'])->middleware('throttle:8,1');
+Route::post('/public/landing-page/{tenantKey}/orders/stripe/checkout', [PublicLandingOrderController::class, 'startStripeCheckout'])->middleware('throttle:8,1');
+Route::post('/public/landing-page/{tenantKey}/orders/stripe/confirm', [PublicLandingOrderController::class, 'confirmStripeCheckout'])->middleware('throttle:12,1');
 
 Route::post('/stripe/webhook', [StripePaymentController::class, 'webhook']);
 
