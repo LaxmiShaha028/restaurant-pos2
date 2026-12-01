@@ -84,7 +84,10 @@
                   <span>Showing {{ guestMenuPageStart }}-{{ guestMenuPageEnd }} of {{ filteredPublicMenuItems.length }}</span>
                   <div class="guest-menu-page-buttons">
                     <button type="button" :disabled="guestMenuPage === 1" aria-label="Previous menu page" @click="changeGuestMenuPage(guestMenuPage - 1)">Previous</button>
-                    <button v-for="page in guestMenuPageCount" :key="page" type="button" :aria-label="`Menu page ${page}`" :aria-current="guestMenuPage === page ? 'page' : undefined" @click="changeGuestMenuPage(page)">{{ page }}</button>
+                    <template v-for="page in visibleGuestMenuPages" :key="page">
+                      <span v-if="page === '…'" class="guest-menu-page-ellipsis" aria-hidden="true">…</span>
+                      <button v-else type="button" :aria-label="`Menu page ${page}`" :aria-current="guestMenuPage === page ? 'page' : undefined" @click="changeGuestMenuPage(page)">{{ page }}</button>
+                    </template>
                     <button type="button" :disabled="guestMenuPage === guestMenuPageCount" aria-label="Next menu page" @click="changeGuestMenuPage(guestMenuPage + 1)">Next</button>
                   </div>
                 </nav>
@@ -446,6 +449,21 @@ const filteredPublicMenuItems = computed(() => guestMenuCategory.value
   ? publicMenuItems.value.filter((item) => item.category?.category_name === guestMenuCategory.value)
   : publicMenuItems.value)
 const guestMenuPageCount = computed(() => Math.max(1, Math.ceil(filteredPublicMenuItems.value.length / guestMenuPageSize)))
+const visibleGuestMenuPages = computed(() => {
+  const total = guestMenuPageCount.value
+  const current = guestMenuPage.value
+  if (total <= 5) return Array.from({ length: total }, (_, index) => index + 1)
+
+  const pages = new Set([1, total, current])
+  if (current > 1) pages.add(current - 1)
+  if (current < total) pages.add(current + 1)
+  const sorted = [...pages].sort((a, b) => a - b)
+  return sorted.reduce((result, page, index) => {
+    if (index && page - sorted[index - 1] > 1) result.push('…')
+    result.push(page)
+    return result
+  }, [])
+})
 const paginatedPublicMenuItems = computed(() => {
   const start = (guestMenuPage.value - 1) * guestMenuPageSize
   return filteredPublicMenuItems.value.slice(start, start + guestMenuPageSize)
@@ -853,6 +871,7 @@ function clearHeroImage() {
 @media(max-width:900px){.public-landing .guest-order-layout{grid-template-columns:1fr}.public-landing .guest-checkout-card{max-width:none}}
 @media(max-width:600px){.public-landing .guest-order-section{padding:38px 18px}.public-landing .guest-order-heading{align-items:flex-start}.public-landing .guest-order-heading h3{font-size:48px}.public-landing .guest-order-badge{font-size:10px;padding:8px 10px}.public-landing .guest-menu-grid{grid-template-columns:1fr}.public-landing .guest-menu-card{grid-template-columns:32% 1fr}.public-landing .guest-menu-card,.public-landing .guest-menu-card>img,.public-landing .guest-menu-placeholder{min-height:148px}}.public-landing .guest-menu-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding:12px 0;color:color-mix(in srgb,var(--text) 68%,transparent);font-size:11px}
 .public-landing .guest-menu-page-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.public-landing .guest-menu-page-ellipsis{min-width:18px;text-align:center;color:color-mix(in srgb,var(--text) 68%,transparent)}
 .public-landing .guest-menu-page-buttons button{min-width:34px;height:34px;padding:0 9px;border:1px solid color-mix(in srgb,var(--text) 24%,transparent);border-radius:6px;background:transparent;color:var(--text);font:inherit;cursor:pointer}
 .public-landing .guest-menu-page-buttons button[aria-current="page"]{border-color:var(--accent);background:var(--accent);color:var(--ink);font-weight:800}
 .public-landing .guest-menu-page-buttons button:disabled{opacity:.4;cursor:not-allowed}</style>
