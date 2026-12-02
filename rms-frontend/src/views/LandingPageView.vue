@@ -61,7 +61,7 @@
       <section class="preview-wrap">
         <div v-if="!isPublicPage" class="preview-label"><i class="bi bi-eye"></i> LIVE PREVIEW</div>
         <article v-if="!showOfferPage" class="site-preview home-preview" :style="themeStyle">
-          <nav><strong>{{ form.name || 'SOPNO' }}</strong><div><a href="#" class="active" @click.prevent="showOfferPage = false">{{ form.navHome }}</a><a href="#menu">{{ form.navMenu }}</a><a v-if="isPublicPage" href="#guest-order">Order</a><a href="#happy-hours" @click.prevent="showOfferPage = true">{{ form.navHappy }}</a><a href="#rewards">{{ form.navRewards }}</a><a href="#reserve">{{ form.navReserve }}</a><a href="#contact">{{ form.navContact }}</a></div></nav>
+          <nav><strong>{{ form.name || 'SOPNO' }}</strong><div><a href="#" class="active" @click.prevent="showOfferPage = false">{{ form.navHome }}</a><a href="#menu">{{ form.navMenu }}</a><a v-if="isPublicPage" href="#guest-order">Order</a><a href="#happy-hours" @click.prevent="showOfferPage = true">{{ form.navHappy }}</a><a href="#rewards" @click.prevent="openRewards">{{ form.navRewards }}</a><a href="#reserve">{{ form.navReserve }}</a><a href="#contact">{{ form.navContact }}</a></div></nav>
           <section class="home-hero">
             <div class="home-copy"><span class="home-kicker">{{ t(form.homeKicker) }}</span><h2>{{ t(form.homeTitle1) }}<br><em>{{ t(form.homeTitle2) }}</em></h2><p>{{ t(form.homeIntro) }}</p><a v-if="isPublicPage" class="primary-cta" href="#guest-order">Order online</a><a v-else class="primary-cta" href="#reserve">{{ form.primaryButton }}</a><a class="secondary-cta" href="#menu">{{ form.secondaryButton }}</a></div>
             <div class="food-art"><img :src="heroImagePreview || form.heroImage || defaultHeroImage" alt="Restaurant featured food" /></div>
@@ -513,6 +513,12 @@ const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).forma
 const promotionsLoaded = ref(false)
 const saved = ref(false)
 const showOfferPage = ref(false)
+const openRewards = () => {
+  showOfferPage.value = true
+  requestAnimationFrame(() => {
+    document.getElementById('rewards')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+}
 const isSaving = ref(false)
 const isLoadingPublic = ref(false)
 const heroImageFile = ref(null)
