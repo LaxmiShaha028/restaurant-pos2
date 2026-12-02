@@ -937,10 +937,6 @@ public function editOptions(
         $emailSent = false;
         if ($customerEmail) {
             try {
-                if (config('mail.default') !== 'smtp') {
-                    throw new \RuntimeException('Email is not configured for Gmail SMTP. Set MAIL_MAILER=smtp in rms-api/.env.');
-                }
-
                 $mailable = new WebsiteOrderDecisionMail(
                     $updatedOrder,
                     $data['decision'],
@@ -948,13 +944,52 @@ public function editOptions(
                     $request->attributes->get('tenant')?->name,
                 );
 
-                Mail::to($customerEmail)->send($mailable);
-                $emailSent = true;
+                $sendGridApiKey = config('services.sendgrid.api_key');
+                if ($sendGridApiKey) {
+                    $fromAddress = config('mail.from.address');
+                    if (!$fromAddress) {
+                        throw new \RuntimeException('MAIL_FROM_ADDRESS is required when using the SendGrid Web API.');
+                    }
+
+                    $response = Http::acceptJson()
+                        ->withToken($sendGridApiKey)
+                        ->post('https://api.sendgrid.com/v3/mail/send', [
+                            'personalizations' => [[
+                                'to' => [['email' => $customerEmail]],
+                            ]],
+                            'from' => [
+                                'email' => $fromAddress,
+                                'name' => config('mail.from.name'),
+                            ],
+                            'subject' => $mailable->subjectLine(),
+                            'content' => [[
+                                'type' => 'text/html',
+                                'value' => $mailable->render(),
+                            ]],
+                        ]);
+
+                    if ($response->status() !== 202) {
+                        \Illuminate\Support\Facades\Log::error('SendGrid Web API rejected website order email.', [
+                            'status' => $response->status(),
+                            'response' => $response->json() ?? $response->body(),
+                            'order_id' => $updatedOrder->id,
+                        ]);
+                        throw new \RuntimeException('SendGrid rejected the email request with HTTP '.$response->status().'.');
+                    }
+                    $emailSent = true;
+                } elseif (config('mail.default') === 'smtp') {
+                    Mail::to($customerEmail)->send($mailable);
+                    $emailSent = true;
+                } else {
+                    throw new \RuntimeException('Configure SENDGRID_API_KEY for Render or MAIL_MAILER=smtp for local Gmail SMTP.');
+                }
             } catch (Throwable $exception) {
                 report($exception);
-                $emailFailure = config('mail.default') !== 'smtp'
-                    ? 'Set up Gmail SMTP in rms-api/.env; see the backend log for details.'
-                    : 'Check the backend log and Gmail security settings for the delivery error.';
+                $emailFailure = config('services.sendgrid.api_key')
+                    ? 'SendGrid API request failed; check Render logs and SendGrid Email Activity.'
+                    : (config('mail.default') === 'smtp'
+                        ? 'Gmail SMTP request failed; check the backend log and Gmail security settings.'
+                        : 'Configure SENDGRID_API_KEY on Render or Gmail SMTP locally.');
                 return response()->json([
                     'success' => true,
                     'message' => 'Order '.($data['decision'] === 'accept' ? 'accepted' : 'rejected').', but the customer email could not be sent. '.$emailFailure,

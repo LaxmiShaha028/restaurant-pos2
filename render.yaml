@@ -69,3 +69,9 @@ services:
           type: web
           name: restaurant-pos-api
           envVarKey: RENDER_EXTERNAL_URL
+      - key: SENDGRID_API_KEY
+        sync: false
+      - key: MAIL_FROM_ADDRESS
+        sync: false
+      - key: MAIL_FROM_NAME
+        sync: false
