@@ -231,6 +231,8 @@ class PublicLandingOrderController extends Controller
 
                 $payload = [
                     ...$data,
+                    'order_source' => 'website',
+                    'customer_date_of_birth' => $data['date_of_birth'] ?? null,
                     'restaurant_table_id' => $tableId,
                     'fulfillment_type' => $tableId ? 'dine_in' : 'takeaway',
                     'reservation_id' => null,
@@ -250,7 +252,7 @@ class PublicLandingOrderController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Your order has been placed.',
+                'message' => 'Your order has been sent to the restaurant for confirmation.',
                 'data' => [
                     'id' => $order->id,
                     'order_number' => $order->order_number,

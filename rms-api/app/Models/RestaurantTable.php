@@ -881,6 +881,7 @@ public function upcomingReservation(): BelongsToMany
             ->whereIn(
                 'orders.status',
                 Order::activeStatuses()
-            );
+            )
+            ->where('orders.is_website_review_pending', false);
     }
 }

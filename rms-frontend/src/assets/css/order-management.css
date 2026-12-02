@@ -22,6 +22,20 @@
   font-size: 12px;
 }
 
+.website-review-panel{margin:0 0 14px;padding:14px;border:1px solid #d8e3ec;border-radius:10px;background:#f8fbfd;color:#243447}
+.website-review-panel>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.website-review-panel h2{margin:0;font-size:17px;font-weight:800}
+.website-review-panel header p{margin:4px 0 0;color:#667085}
+.website-review-order{margin-top:10px;padding:14px;border:1px solid #e0e7ef;border-radius:8px;background:#fff}
+.website-review-title,.website-review-payment{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.website-review-title>div{display:grid;gap:3px}.website-review-title>div strong{font-size:14px}.website-review-title>div span{color:#667085}
+.website-review-customer{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0;color:#475467}
+.website-review-items{list-style:none;margin:10px 0;padding:0;border-top:1px solid #edf0f3}
+.website-review-items li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #edf0f3}
+.website-review-items small{color:#667085}.website-review-payment{padding:10px 0;color:#475467}
+.website-review-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+@media(max-width:640px){.website-review-panel>header,.website-review-title,.website-review-payment{align-items:flex-start;flex-direction:column}.website-review-actions{justify-content:stretch}.website-review-actions button{flex:1}}
+
 
 /* =========================================================
    PAGE HEADER  (Card style matching Billing & Statement)

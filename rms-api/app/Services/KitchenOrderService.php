@@ -94,6 +94,7 @@ class KitchenOrderService
             |--------------------------------------------------------------------------
             */
 
+            ->where('is_website_review_pending', false)
             ->whereIn(
                 'status',
                 [
@@ -482,6 +483,7 @@ class KitchenOrderService
     public function getKitchenOrder(
         Order $order
     ): Order {
+        abort_if($order->is_website_review_pending, 404, 'This website order is awaiting manager review.');
         return $order->load(
             self::KITCHEN_RELATIONS
         );
@@ -994,7 +996,7 @@ class KitchenOrderService
     private function lockKitchenOrder(
         Order $order
     ): Order {
-        return Order::query()
+        $locked = Order::query()
             ->with(
                 self::KITCHEN_RELATIONS
             )
@@ -1002,6 +1004,10 @@ class KitchenOrderService
             ->findOrFail(
                 $order->id
             );
+        if ($locked->is_website_review_pending) {
+            throw ValidationException::withMessages(['order' => ['This website order is awaiting manager review.']]);
+        }
+        return $locked;
     }
 
     /*
@@ -1123,6 +1129,9 @@ class KitchenOrderService
     private function ensureOrderIsActive(
         Order $order
     ): void {
+        if ($order->is_website_review_pending) {
+            throw ValidationException::withMessages(['order' => ['This website order is awaiting manager review.']]);
+        }
         if (
             $order->isFinalized()
         ) {

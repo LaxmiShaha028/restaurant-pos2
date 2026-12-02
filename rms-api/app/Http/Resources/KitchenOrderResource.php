@@ -68,6 +68,8 @@ class KitchenOrderResource extends JsonResource
             'order_number' =>
                 $this->order_number,
 
+            'order_source' => $this->order_source,
+
             'fulfillment_type' =>
                 $this->fulfillment_type,
 

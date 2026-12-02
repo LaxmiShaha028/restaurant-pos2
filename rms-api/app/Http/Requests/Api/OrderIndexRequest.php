@@ -22,6 +22,8 @@ class OrderIndexRequest extends FormRequest
                 'max:150',
             ],
 
+            'order_source' => ['nullable', 'in:website,pos'],
+
             'status' => [
                 'nullable',
                 Rule::in(Order::allowedStatuses()),

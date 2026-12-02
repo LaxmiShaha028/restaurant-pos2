@@ -65,6 +65,10 @@ class Order extends Model
         'customer_name',
         'customer_phone',
         'customer_email',
+        'order_source',
+        'is_website_review_pending',
+        'customer_date_of_birth',
+        'manager_reviewed_at',
 
         'restaurant_table_id',
         'reservation_id',
@@ -113,6 +117,9 @@ class Order extends Model
     {
         return [
             'customer_id' => 'integer',
+            'customer_date_of_birth' => 'date',
+            'is_website_review_pending' => 'boolean',
+            'manager_reviewed_at' => 'datetime',
             'offer_id' => 'integer',
             'restaurant_table_id' => 'integer',
             'reservation_id' => 'integer',

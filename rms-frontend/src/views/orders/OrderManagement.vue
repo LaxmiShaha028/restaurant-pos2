@@ -123,6 +123,21 @@
       ></button>
     </div>
 
+    <section class="website-review-panel">
+      <header><div><h2>Website Orders</h2><p>Review customer and order details before sending an order to the kitchen.</p></div><button type="button" class="btn add-order-button" :disabled="websiteOrdersLoading" @click="loadWebsiteOrders"><i class="bi bi-arrow-clockwise"></i> Refresh</button></header>
+      <p v-if="websiteOrdersError" class="text-danger">{{ websiteOrdersError }}</p>
+      <p v-else-if="websiteOrdersLoading && !websiteOrders.length">Loading website orders...</p>
+      <p v-else-if="!websiteOrders.length">No website orders are waiting for review.</p>
+      <article v-for="order in websiteOrders" :key="order.id" class="website-review-order">
+        <div class="website-review-title"><div><strong>{{ order.order_number }}</strong><span>{{ order.fulfillment_type === 'takeaway' ? 'Takeaway / walk-in' : (order.primary_table?.table_name || 'Dine in') }} · {{ order.created_at ? new Date(order.created_at).toLocaleString() : '' }}</span></div><b>{{ order.total_amount_formatted }}</b></div>
+        <div class="website-review-customer"><span><b>Name:</b> {{ order.customer?.name || order.customer_name || '—' }}</span><span><b>Phone:</b> {{ order.customer?.phone || '—' }}</span><span><b>Email:</b> {{ order.customer?.email || '—' }}</span><span><b>Birthday:</b> {{ order.customer_date_of_birth || order.customer?.date_of_birth || '—' }}</span></div>
+        <p v-if="order.order_note"><b>Order note:</b> {{ order.order_note }}</p>
+        <ul class="website-review-items"><li v-for="item in order.items || []" :key="item.id"><span>{{ item.quantity }} × {{ item.item_name }}<template v-if="item.variant_name"> ({{ item.variant_name }})</template><small v-for="addon in item.addons || []" :key="addon.id"> + {{ addon.addon_name }}</small></span><b>{{ item.line_total_formatted }}</b></li></ul>
+        <div class="website-review-payment"><span>Payment: {{ order.payment_method_label || 'Pay at restaurant' }} · {{ order.payment_status_label || 'Due' }}</span><strong>Total {{ order.total_amount_formatted }}</strong></div>
+        <div class="website-review-actions"><button type="button" class="btn btn-success" :disabled="updatingOrderId === order.id" @click="reviewWebsiteOrder(order, 'accept')"><i class="bi bi-check-circle"></i> {{ updatingOrderId === order.id ? 'Working...' : 'Accept & send to kitchen' }}</button><button type="button" class="btn btn-outline-danger" :disabled="updatingOrderId === order.id" @click="reviewWebsiteOrder(order, 'reject')"><i class="bi bi-x-circle"></i> Reject order</button></div>
+      </article>
+    </section>
+
     <!-- Summary Cards -->
     <OrderSummaryCards
       :summary="summary"
@@ -285,6 +300,9 @@ const canViewKitchen = () => {
 */
 
 const orders = ref([]);
+const websiteOrders = ref([]);
+const websiteOrdersLoading = ref(false);
+const websiteOrdersError = ref('');
 const loading = ref(false);
 const updatingOrderId = ref(null);
 const showCallOrderDialog = ref(false);
@@ -645,6 +663,39 @@ const fetchOrders = async ({
     if (!silent) {
       loading.value = false;
     }
+  }
+};
+
+const loadWebsiteOrders = async () => {
+  websiteOrdersLoading.value = true;
+  websiteOrdersError.value = '';
+  try {
+    const response = await orderService.getOrders({ order_source: 'website', per_page: 100, sort_direction: 'asc' });
+    websiteOrders.value = Array.isArray(response?.data) ? response.data : [];
+  } catch (error) {
+    websiteOrdersError.value = getErrorMessage(error, 'Unable to load website orders.');
+  } finally {
+    websiteOrdersLoading.value = false;
+  }
+};
+
+const reviewWebsiteOrder = async (order, decision) => {
+  if (!order?.id || updatingOrderId.value) return;
+  let reason = '';
+  if (decision === 'reject') {
+    reason = window.prompt('Enter a reason for rejecting this order:')?.trim() || '';
+    if (reason.length < 3) return;
+  }
+  updatingOrderId.value = order.id;
+  websiteOrdersError.value = '';
+  try {
+    const response = await orderService.reviewWebsiteOrder(order.id, decision, reason);
+    showSuccess(response?.message || `Website order ${decision}ed.`);
+    await Promise.all([loadWebsiteOrders(), fetchOrders({ silent: true })]);
+  } catch (error) {
+    websiteOrdersError.value = getErrorMessage(error, 'Unable to review this website order.');
+  } finally {
+    updatingOrderId.value = null;
   }
 };
 
@@ -1705,6 +1756,7 @@ watch(
 
 onMounted(() => {
   void fetchOrders();
+  void loadWebsiteOrders();
 
   startAutoRefresh();
 

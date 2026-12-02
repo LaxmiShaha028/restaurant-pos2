@@ -507,10 +507,13 @@ public function createOrder(
     ?int $userId
 ): Order {
 
+    $awaitManagerReview = ($data['order_source'] ?? null) === 'website' && empty($data['manager_reviewed_at']);
+
     return DB::transaction(
         function () use (
             $data,
-            $userId
+            $userId,
+            $awaitManagerReview
         ): Order {
 
 
@@ -1339,6 +1342,11 @@ $totalAmount = round(
                                 ?? null
                             ),
 
+                        'order_source' => $data['order_source'] ?? null,
+                        'is_website_review_pending' => $awaitManagerReview,
+                        'customer_date_of_birth' => $data['customer_date_of_birth'] ?? null,
+                        'manager_reviewed_at' => $data['manager_reviewed_at'] ?? null,
+
 
 
                         'restaurant_table_id' =>
@@ -1527,7 +1535,7 @@ $kitchenBatch =
                 null,
 
             'sent_to_kitchen_at' =>
-                now(),
+                $awaitManagerReview ? null : now(),
 
             'preparing_at' =>
                 null,
@@ -1663,16 +1671,11 @@ foreach (
 
 }
 
-
-
-
-
             /*
             |--------------------------------------------------------------------------
             | Attach Tables
             |--------------------------------------------------------------------------
             */
-
 
             /*
 |--------------------------------------------------------------------------
@@ -1713,7 +1716,7 @@ foreach (
 $order
     ->tables()
     ->sync(
-        $tableSyncData
+        $awaitManagerReview ? [] : $tableSyncData
     );
 
 
@@ -1785,6 +1788,7 @@ $allSelectedTableIds =
             */
 
 
+            if (!$awaitManagerReview) {
             RestaurantTable::query()
                 ->whereIn(
                     'id',
@@ -1814,9 +1818,10 @@ $allSelectedTableIds =
 
 
                 ]);
+            }
 
 
-            if ($order->fulfillment_type === 'takeaway') {
+            if ($order->fulfillment_type === 'takeaway' && !$awaitManagerReview) {
                 $order->forceFill([
                     'pickup_token' => 'T-' . str_pad((string) $order->id, 5, '0', STR_PAD_LEFT),
                     'pickup_status' => 'uncollected',
@@ -1854,12 +1859,11 @@ $allSelectedTableIds =
 
                     ]);
 
-                $primaryTable->update([
-
-                    'merged_with_id' =>
-                        null,
-
-                ]);
+                if (!$awaitManagerReview) {
+                    $primaryTable->update([
+                        'merged_with_id' => null,
+                    ]);
+                }
 
             }
 
@@ -2715,7 +2719,7 @@ $newSelectedTableIds = $newSelectedTableIds
 
                     'reservation_end_at' =>
                         null,
-                ]);
+            ]);
 
             /*
             |--------------------------------------------------------------------------
@@ -2872,9 +2876,9 @@ $newSelectedTableIds = $newSelectedTableIds
                             $preparedItem[
                                 'kitchen_note'
                             ],
-                    ]);
+            ]);
 
-                /*
+            /*
                 |--------------------------------------------------------------------------
                 | Save updated item add-ons
                 |--------------------------------------------------------------------------
@@ -3407,8 +3411,6 @@ if (
 
 }
 
-
-
             /*
             |--------------------------------------------------------------------------
             | Return Fresh Order Data
@@ -3435,6 +3437,39 @@ if (
 
         }
     );
+}
+
+/** Approve or reject an unreviewed website order. */
+public function reviewWebsiteOrder(Order $order, string $decision, ?string $reason, int $managerId): Order
+{
+    return DB::transaction(function () use ($order, $decision, $reason, $managerId): Order {
+        $locked = Order::query()->with(['items.addons', 'tables'])->lockForUpdate()->findOrFail($order->id);
+        if ($locked->order_source !== 'website' || !$locked->is_website_review_pending || $locked->status !== Order::STATUS_PENDING) {
+            throw ValidationException::withMessages(['order' => ['This website order has already been reviewed or is no longer pending.']]);
+        }
+        if ($decision === 'reject') {
+            $updated = $this->cancelOrder($locked, $reason ?: 'Rejected by restaurant manager.');
+            $updated->forceFill(['is_website_review_pending' => false, 'manager_reviewed_at' => now()])->save();
+            return $updated->fresh(['customer', 'primaryTable', 'tables', 'items.addons', 'payments']);
+        }
+        $batch = $locked->latestKitchenBatch;
+        if (!$batch) {
+            throw ValidationException::withMessages(['order' => ['This website order is missing its kitchen batch.']]);
+        }
+        $batch->forceFill(['status' => OrderKitchenBatch::STATUS_PENDING, 'sent_to_kitchen_at' => now(), 'created_by' => $managerId])->save();
+        if ($locked->restaurant_table_id) {
+            $locked->tables()->syncWithoutDetaching([$locked->restaurant_table_id => ['is_primary' => true]]);
+            RestaurantTable::query()->whereKey($locked->restaurant_table_id)->update(['status' => RestaurantTable::STATUS_OCCUPIED]);
+        }
+        $locked->forceFill(['is_website_review_pending' => false, 'manager_reviewed_at' => now(), 'sent_to_kitchen_at' => now()])->save();
+        foreach ($locked->tables as $table) {
+            $table->forceFill(['status' => RestaurantTable::STATUS_OCCUPIED])->save();
+        }
+        if ($locked->fulfillment_type === 'takeaway' && !$locked->pickup_token) {
+            $locked->forceFill(['pickup_token' => 'T-' . str_pad((string) $locked->id, 5, '0', STR_PAD_LEFT), 'pickup_status' => 'uncollected'])->save();
+        }
+        return $locked->fresh(['customer', 'primaryTable', 'tables', 'items.addons', 'payments', 'latestKitchenBatch', 'kitchenBatches']);
+    });
 }
 
    /**

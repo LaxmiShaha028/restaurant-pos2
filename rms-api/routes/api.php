@@ -1524,6 +1524,11 @@ Route::prefix('reservations')
                         'orders.update-status'
                     );
 
+                Route::post(
+                    '/orders/{order}/website-review',
+                    [OrderController::class, 'reviewWebsiteOrder']
+                )->middleware('permission:orders.update,orders.create')->name('orders.website-review');
+
 
                 Route::post(
                     '/orders/{order}/cancel',

@@ -99,6 +99,11 @@ class OrderResource extends JsonResource
             'order_number' =>
                 $this->order_number,
 
+            'order_source' => $this->order_source,
+            'is_website_review_pending' => (bool) $this->is_website_review_pending,
+            'manager_reviewed_at' => $this->manager_reviewed_at?->toISOString(),
+            'customer_date_of_birth' => $this->customer_date_of_birth?->format('Y-m-d'),
+
             'fulfillment_type' =>
                 $this->fulfillment_type,
 

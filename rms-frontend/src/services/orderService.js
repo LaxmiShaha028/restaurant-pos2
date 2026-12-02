@@ -264,6 +264,12 @@ const orderService = {
     );
   },
 
+  async reviewWebsiteOrder(orderId, decision, reason = '') {
+    const id = resolvePositiveId(orderId, 'Order ID');
+    const response = await api.post(`${ORDER_URL}/${id}/website-review`, { decision, reason });
+    return getResponseBody(response);
+  },
+
   /*
 |--------------------------------------------------------------------------
 | Reservation Orders

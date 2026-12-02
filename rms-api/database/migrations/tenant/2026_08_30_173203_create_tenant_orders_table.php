@@ -56,6 +56,11 @@ return new class extends Migration
                         150
                     )->nullable();
 
+                    $table->string('order_source', 30)->nullable()->index();
+                    $table->boolean('is_website_review_pending')->default(false)->index();
+                    $table->date('customer_date_of_birth')->nullable();
+                    $table->dateTime('manager_reviewed_at')->nullable();
+
                     /*
                     |--------------------------------------------------------------------------
                     | Table

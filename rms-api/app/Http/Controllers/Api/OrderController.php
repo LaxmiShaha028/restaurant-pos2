@@ -276,7 +276,16 @@ class OrderController extends Controller
     'reservation',
     'primaryTable',
     'tables',
+    'items.addons',
 ]);
+
+        if (($filters['order_source'] ?? null) === 'website') {
+            $baseQuery->where('is_website_review_pending', true);
+        } elseif (($filters['order_source'] ?? null) === 'pos') {
+            $baseQuery->where(function (Builder $query): void {
+                $query->whereNull('order_source')->orWhere('order_source', '!=', 'website');
+            });
+        }
 
         $this->applyFilters(
             query: $baseQuery,
@@ -300,6 +309,7 @@ class OrderController extends Controller
          * যাতে সব status-এর count একসঙ্গে দেখা যায়।
          */
         $summaryFilters = $filters;
+        unset($summaryFilters['order_source']);
 
         unset(
             $summaryFilters['status'],
@@ -904,6 +914,22 @@ public function editOptions(
             'message' => 'Order canceled successfully.',
             'data' => new OrderResource($canceledOrder),
         ]);
+    }
+
+    public function reviewWebsiteOrder(Request $request, Order $order): JsonResponse
+    {
+        $data = $request->validate([
+            'decision' => ['required', 'in:accept,reject'],
+            'reason' => ['required_if:decision,reject', 'nullable', 'string', 'min:3', 'max:1000'],
+        ]);
+        $updatedOrder = $this->orderService->reviewWebsiteOrder(
+            $order,
+            $data['decision'],
+            $data['reason'] ?? null,
+            (int) $request->user()->id,
+        );
+        $this->audit('orders', $data['decision'] === 'accept' ? 'website_order_accepted' : 'website_order_rejected', $updatedOrder, null, ['status' => $updatedOrder->status], 'Website order '.$data['decision'].' #'.$updatedOrder->id);
+        return response()->json(['success' => true, 'message' => 'Website order '.($data['decision'] === 'accept' ? 'accepted and sent to kitchen.' : 'rejected.'), 'data' => new OrderResource($updatedOrder)]);
     }
 
     public function complete(
