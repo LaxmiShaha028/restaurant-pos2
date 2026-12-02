@@ -106,7 +106,7 @@
           <table>
             <thead><tr><th>Menu item</th><th>Forecast quantity</th><th>Actual quantity</th><th>Actual − forecast</th><th>Accuracy</th></tr></thead>
             <tbody>
-              <tr v-for="row in comparisonItems" :key="`${row.menu_item_id}-${row.variant_id || 0}`">
+              <tr v-for="row in paginatedComparisonItems" :key="`${row.menu_item_id}-${row.variant_id || 0}`">
                 <td>{{ row.item_name }}</td>
                 <td>{{ number(row.forecast_quantity) }}</td>
                 <td>{{ number(row.actual_quantity) }}</td>
@@ -117,6 +117,10 @@
             </tbody>
           </table>
         </div>
+        <nav class="forecast-pagination" aria-label="Forecast compared with actual sales pages">
+          <span>Showing {{ comparisonPageStart }}-{{ comparisonPageEnd }} of {{ comparisonItems.length }}</span>
+          <div><button type="button" :disabled="comparisonPage === 1" @click="comparisonPage--">Previous</button><button v-for="page in comparisonPageCount" :key="page" type="button" :class="{ active: comparisonPage === page }" :aria-current="comparisonPage === page ? 'page' : undefined" @click="comparisonPage = page">{{ page }}</button><button type="button" :disabled="comparisonPage === comparisonPageCount" @click="comparisonPage++">Next</button></div>
+        </nav>
       </div>
 
       <div class="forecast-panel">
@@ -132,7 +136,7 @@
           <table>
             <thead><tr><th>Ingredient</th><th>Forecast usage</th><th>Current stock</th><th>Incoming</th><th>Suggested purchase</th></tr></thead>
             <tbody>
-              <tr v-for="row in ingredientRows" :key="row.raw_material_id">
+              <tr v-for="row in paginatedIngredientRows" :key="row.raw_material_id">
                 <td>{{ row.material_name }} <small>{{ row.unit }}</small></td>
                 <td>{{ number(row.forecast_usage) }} {{ row.unit }}</td>
                 <td>{{ number(row.current_stock) }} {{ row.unit }}</td>
@@ -144,6 +148,10 @@
             </tbody>
           </table>
         </div>
+        <nav class="forecast-pagination" aria-label="Ingredient purchase suggestion pages">
+          <span>Showing {{ ingredientPageStart }}-{{ ingredientPageEnd }} of {{ ingredientRows.length }}</span>
+          <div><button type="button" :disabled="ingredientPage === 1" @click="ingredientPage--">Previous</button><button v-for="page in ingredientPageCount" :key="page" type="button" :class="{ active: ingredientPage === page }" :aria-current="ingredientPage === page ? 'page' : undefined" @click="ingredientPage = page">{{ page }}</button><button type="button" :disabled="ingredientPage === ingredientPageCount" @click="ingredientPage++">Next</button></div>
+        </nav>
       </div>
       <p class="forecast-footnote">Historical period: {{ meta.history_from }} to {{ meta.history_to }}. Forecast is a baseline estimate; review quantities before ordering.</p>
     </template>
@@ -183,6 +191,18 @@ const unmappedItems = computed(() => result.value.ingredient_recommendations?.un
 const unmappedAddons = computed(() => result.value.ingredient_recommendations?.unmapped_addons || [])
 const comparison = computed(() => result.value.forecast_comparison || {})
 const comparisonItems = computed(() => comparison.value.items || [])
+const comparisonPage = ref(1)
+const ingredientPage = ref(1)
+const comparisonPageCount = computed(() => Math.max(1, Math.ceil(comparisonItems.value.length / forecastPageSize)))
+const ingredientPageCount = computed(() => Math.max(1, Math.ceil(ingredientRows.value.length / forecastPageSize)))
+const paginatedComparisonItems = computed(() => comparisonItems.value.slice((comparisonPage.value - 1) * forecastPageSize, comparisonPage.value * forecastPageSize))
+const paginatedIngredientRows = computed(() => ingredientRows.value.slice((ingredientPage.value - 1) * forecastPageSize, ingredientPage.value * forecastPageSize))
+const comparisonPageStart = computed(() => comparisonItems.value.length ? (comparisonPage.value - 1) * forecastPageSize + 1 : 0)
+const comparisonPageEnd = computed(() => Math.min(comparisonPage.value * forecastPageSize, comparisonItems.value.length))
+const ingredientPageStart = computed(() => ingredientRows.value.length ? (ingredientPage.value - 1) * forecastPageSize + 1 : 0)
+const ingredientPageEnd = computed(() => Math.min(ingredientPage.value * forecastPageSize, ingredientRows.value.length))
+watch(comparisonItems, () => { comparisonPage.value = 1 })
+watch(ingredientRows, () => { ingredientPage.value = 1 })
 const comparisonDaily = computed(() => comparison.value.daily || [])
 const chartRangeLabel = computed(() => chartDays.value === 1 ? 'Yesterday' : `Last ${chartDays.value} days`)
 const forecastRows = computed(() => forecast.value.flatMap(day =>
