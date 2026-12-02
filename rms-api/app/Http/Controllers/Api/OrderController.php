@@ -937,6 +937,10 @@ public function editOptions(
         $emailSent = false;
         if ($customerEmail) {
             try {
+                if (config('mail.default') !== 'smtp') {
+                    throw new \RuntimeException('Email is not configured for Gmail SMTP. Set MAIL_MAILER=smtp in rms-api/.env.');
+                }
+
                 $mailable = new WebsiteOrderDecisionMail(
                     $updatedOrder,
                     $data['decision'],
@@ -944,38 +948,16 @@ public function editOptions(
                     $request->attributes->get('tenant')?->name,
                 );
 
-                $sendGridApiKey = config('services.sendgrid.api_key');
-                if ($sendGridApiKey) {
-                    $apiResponse = Http::acceptJson()
-                        ->withToken($sendGridApiKey)
-                        ->post('https://api.sendgrid.com/v3/mail/send', [
-                            'personalizations' => [[
-                                'to' => [['email' => $customerEmail]],
-                            ]],
-                            'from' => [
-                                'email' => config('mail.from.address'),
-                                'name' => config('mail.from.name'),
-                            ],
-                            'subject' => $mailable->subjectLine(),
-                            'content' => [[
-                                'type' => 'text/html',
-                                'value' => $mailable->render(),
-                            ]],
-                        ]);
-                    $apiResponse->throw();
-                    $emailSent = $apiResponse->status() === 202;
-                    if (!$emailSent) {
-                        throw new \RuntimeException('SendGrid did not accept the email request.');
-                    }
-                } else {
-                    Mail::to($customerEmail)->send($mailable);
-                    $emailSent = config('mail.default') !== 'log';
-                }
+                Mail::to($customerEmail)->send($mailable);
+                $emailSent = true;
             } catch (Throwable $exception) {
                 report($exception);
+                $emailFailure = config('mail.default') !== 'smtp'
+                    ? 'Set up Gmail SMTP in rms-api/.env; see the backend log for details.'
+                    : 'Check the backend log and Gmail security settings for the delivery error.';
                 return response()->json([
                     'success' => true,
-                    'message' => 'Order '.($data['decision'] === 'accept' ? 'accepted' : 'rejected').', but the customer email could not be sent. Check the backend mail settings and logs.',
+                    'message' => 'Order '.($data['decision'] === 'accept' ? 'accepted' : 'rejected').', but the customer email could not be sent. '.$emailFailure,
                     'data' => new OrderResource($updatedOrder),
                     'email_sent' => false,
                 ]);
@@ -984,8 +966,6 @@ public function editOptions(
         $message = 'Website order '.($data['decision'] === 'accept' ? 'accepted and sent to kitchen.' : 'rejected.');
         if (!$customerEmail) {
             $message .= ' No customer email address was provided.';
-        } elseif (!$emailSent) {
-            $message .= ' Email is logged only because MAIL_MAILER is set to log.';
         } else {
             $message .= ' Customer email sent.';
         }

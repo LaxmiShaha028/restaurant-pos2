@@ -33,7 +33,7 @@
             </tbody>
         </table>
         <p style="text-align:right;font-size:18px"><strong>Total: BDT {{ number_format((float) $order->total_amount, 2) }}</strong></p>
-        <p>Payment: {{ $order->paymentMethodLabel() }} | {{ $order->paymentStatusLabel() }}</p>
+        <p>Payment: {{ $paymentMethodLabel }} | {{ $paymentStatusLabel }}</p>
         @if ($order->order_note)<p><strong>Your note:</strong> {{ $order->order_note }}</p>@endif
     </div>
 </body>

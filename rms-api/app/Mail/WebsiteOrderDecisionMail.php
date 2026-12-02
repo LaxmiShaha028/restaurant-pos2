@@ -22,9 +22,30 @@ class WebsiteOrderDecisionMail extends Mailable
 
     public function build(): static
     {
+        $paymentMethodLabels = [
+            Order::METHOD_CASH => 'Cash',
+            Order::METHOD_CARD => 'Card',
+            Order::METHOD_BKASH => 'bKash',
+            Order::METHOD_NAGAD => 'Nagad',
+            Order::METHOD_BANK_TRANSFER => 'Bank transfer',
+            Order::METHOD_STRIPE => 'Stripe',
+            Order::METHOD_MIXED => 'Mixed payment',
+        ];
+        $paymentStatusLabels = [
+            Order::PAYMENT_DUE => 'Due',
+            Order::PAYMENT_PARTIALLY_PAID => 'Partially paid',
+            Order::PAYMENT_PAID => 'Paid',
+        ];
+
         return $this
             ->subject($this->subjectLine())
-            ->view('emails.orders.website-decision');
+            ->view('emails.orders.website-decision')
+            ->with([
+                'paymentMethodLabel' => $paymentMethodLabels[$this->order->payment_method]
+                    ?? ucfirst(str_replace('_', ' ', (string) $this->order->payment_method)),
+                'paymentStatusLabel' => $paymentStatusLabels[$this->order->payment_status]
+                    ?? ucfirst(str_replace('_', ' ', (string) $this->order->payment_status)),
+            ]);
     }
 
     public function subjectLine(): string

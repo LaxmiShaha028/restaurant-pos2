@@ -728,7 +728,11 @@ const reviewWebsiteOrder = async (order, decision) => {
   websiteOrdersError.value = '';
   try {
     const response = await orderService.reviewWebsiteOrder(order.id, decision, reason);
-    showSuccess(response?.message || `Website order ${decision}ed.`);
+    if (response?.email_sent === false) {
+      errorMessage.value = response?.message || 'Order reviewed, but the customer email was not sent.';
+    } else {
+      showSuccess(response?.message || `Website order ${decision}ed.`);
+    }
     websiteRejectOrderId.value = null;
     websiteRejectReason.value = '';
     await Promise.all([loadWebsiteOrders(), fetchOrders({ silent: true })]);
