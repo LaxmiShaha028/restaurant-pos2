@@ -22,10 +22,13 @@ class WebsiteOrderDecisionMail extends Mailable
 
     public function build(): static
     {
-        $accepted = $this->decision === 'accept';
-
         return $this
-            ->subject(($accepted ? 'Order accepted' : 'Order update') . ' · ' . $this->order->order_number)
+            ->subject($this->subjectLine())
             ->view('emails.orders.website-decision');
+    }
+
+    public function subjectLine(): string
+    {
+        return ($this->decision === 'accept' ? 'Order accepted' : 'Order update') . ' · ' . $this->order->order_number;
     }
 }

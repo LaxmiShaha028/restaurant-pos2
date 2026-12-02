@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 use App\Traits\HasAuditLog;
@@ -933,14 +934,43 @@ public function editOptions(
         $this->audit('orders', $data['decision'] === 'accept' ? 'website_order_accepted' : 'website_order_rejected', $updatedOrder, null, ['status' => $updatedOrder->status], 'Website order '.$data['decision'].' #'.$updatedOrder->id);
         $updatedOrder->loadMissing(['customer', 'items.addons']);
         $customerEmail = $updatedOrder->customer_email ?: $updatedOrder->customer?->email;
+        $emailSent = false;
         if ($customerEmail) {
             try {
-                Mail::to($customerEmail)->send(new WebsiteOrderDecisionMail(
+                $mailable = new WebsiteOrderDecisionMail(
                     $updatedOrder,
                     $data['decision'],
                     $data['reason'] ?? null,
                     $request->attributes->get('tenant')?->name,
-                ));
+                );
+
+                $sendGridApiKey = config('services.sendgrid.api_key');
+                if ($sendGridApiKey) {
+                    $apiResponse = Http::acceptJson()
+                        ->withToken($sendGridApiKey)
+                        ->post('https://api.sendgrid.com/v3/mail/send', [
+                            'personalizations' => [[
+                                'to' => [['email' => $customerEmail]],
+                            ]],
+                            'from' => [
+                                'email' => config('mail.from.address'),
+                                'name' => config('mail.from.name'),
+                            ],
+                            'subject' => $mailable->subjectLine(),
+                            'content' => [[
+                                'type' => 'text/html',
+                                'value' => $mailable->render(),
+                            ]],
+                        ]);
+                    $apiResponse->throw();
+                    $emailSent = $apiResponse->status() === 202;
+                    if (!$emailSent) {
+                        throw new \RuntimeException('SendGrid did not accept the email request.');
+                    }
+                } else {
+                    Mail::to($customerEmail)->send($mailable);
+                    $emailSent = config('mail.default') !== 'log';
+                }
             } catch (Throwable $exception) {
                 report($exception);
                 return response()->json([
@@ -954,12 +984,12 @@ public function editOptions(
         $message = 'Website order '.($data['decision'] === 'accept' ? 'accepted and sent to kitchen.' : 'rejected.');
         if (!$customerEmail) {
             $message .= ' No customer email address was provided.';
-        } elseif (config('mail.default') === 'log') {
+        } elseif (!$emailSent) {
             $message .= ' Email is logged only because MAIL_MAILER is set to log.';
         } else {
             $message .= ' Customer email sent.';
         }
-        return response()->json(['success' => true, 'message' => $message, 'data' => new OrderResource($updatedOrder), 'email_sent' => (bool) $customerEmail && config('mail.default') !== 'log']);
+        return response()->json(['success' => true, 'message' => $message, 'data' => new OrderResource($updatedOrder), 'email_sent' => $emailSent]);
     }
 
     public function complete(
