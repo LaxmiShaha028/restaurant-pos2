@@ -27,13 +27,13 @@
                         @if ($item->addons->isNotEmpty())<br><small>Add-ons: {{ $item->addons->pluck('addon_name')->implode(', ') }}</small>@endif
                     </td>
                     <td style="padding:8px 0;text-align:center;border-bottom:1px solid #edf0f3">{{ $item->quantity }}</td>
-                    <td style="padding:8px 0;text-align:right;border-bottom:1px solid #edf0f3">৳ {{ number_format((float) $item->line_total, 2) }}</td>
+                    <td style="padding:8px 0;text-align:right;border-bottom:1px solid #edf0f3">BDT {{ number_format((float) $item->line_total, 2) }}</td>
                 </tr>
             @endforeach
             </tbody>
         </table>
-        <p style="text-align:right;font-size:18px"><strong>Total: ৳ {{ number_format((float) $order->total_amount, 2) }}</strong></p>
-        <p>Payment: {{ $order->paymentMethodLabel() }} · {{ $order->paymentStatusLabel() }}</p>
+        <p style="text-align:right;font-size:18px"><strong>Total: BDT {{ number_format((float) $order->total_amount, 2) }}</strong></p>
+        <p>Payment: {{ $order->paymentMethodLabel() }} | {{ $order->paymentStatusLabel() }}</p>
         @if ($order->order_note)<p><strong>Your note:</strong> {{ $order->order_note }}</p>@endif
     </div>
 </body>

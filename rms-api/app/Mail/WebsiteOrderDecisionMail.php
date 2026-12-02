@@ -29,6 +29,6 @@ class WebsiteOrderDecisionMail extends Mailable
 
     public function subjectLine(): string
     {
-        return ($this->decision === 'accept' ? 'Order accepted' : 'Order update') . ' · ' . $this->order->order_number;
+        return ($this->decision === 'accept' ? 'Order accepted' : 'Order update') . ' - ' . $this->order->order_number;
     }
 }
