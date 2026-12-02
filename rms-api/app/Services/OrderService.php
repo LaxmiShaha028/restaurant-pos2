@@ -1335,11 +1335,9 @@ $totalAmount = round(
 
 
                         'customer_email' =>
-                            $customer?->email
-                            ??
                             $this->nullableString(
                                 $data['customer_email']
-                                ?? null
+                                ?? $customer?->email
                             ),
 
                         'order_source' => $data['order_source'] ?? null,
