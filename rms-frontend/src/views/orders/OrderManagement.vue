@@ -41,6 +41,16 @@
       Call Order
     </button>
     <button
+      v-if="authStore.hasPermission?.('orders.update') || authStore.hasPermission?.('orders.create')"
+      type="button"
+      class="btn website-orders-button"
+      @click="openWebsiteOrdersDialog"
+    >
+      <i class="bi bi-globe2"></i>
+      Website Orders
+      <span v-if="websiteOrders.length" class="website-order-count">{{ websiteOrders.length }}</span>
+    </button>
+    <button
       type="button"
       class="btn add-order-button"
       @click="goToCreateOrder"
@@ -75,6 +85,27 @@
             <i :class="callAnnouncementSending ? 'bi bi-arrow-repeat' : 'bi bi-volume-up-fill'"></i>
             {{ callAnnouncementSending ? 'Sending…' : 'Announce again' }}
           </button>
+        </div>
+      </section>
+    </div>
+
+    <div v-if="showWebsiteOrdersDialog" class="call-order-overlay website-orders-overlay" @click.self="closeWebsiteOrdersDialog">
+      <section class="website-orders-dialog" role="dialog" aria-modal="true" aria-labelledby="website-orders-title">
+        <button type="button" class="call-order-close" aria-label="Close" @click="closeWebsiteOrdersDialog">&times;</button>
+        <header class="website-orders-dialog-header"><div><span class="call-order-icon"><i class="bi bi-globe2"></i></span><div><h2 id="website-orders-title">Website Orders</h2><p>Review the order details, then accept or reject each request.</p></div></div><button type="button" class="btn add-order-button" :disabled="websiteOrdersLoading" @click="loadWebsiteOrders"><i class="bi bi-arrow-clockwise"></i> Refresh</button></header>
+        <div v-if="websiteOrdersError" class="website-order-error" role="alert">{{ websiteOrdersError }}</div>
+        <div v-if="websiteOrdersLoading && !websiteOrders.length" class="call-order-message">Loading website orders...</div>
+        <div v-else-if="!websiteOrders.length" class="call-order-message">No website orders are waiting for review.</div>
+        <div v-else class="website-orders-list">
+          <article v-for="order in websiteOrders" :key="order.id" class="website-review-order">
+            <div class="website-review-title"><div><strong>{{ order.order_number }}</strong><span>{{ order.fulfillment_type === 'takeaway' ? 'Takeaway / walk-in' : (order.primary_table?.table_name || 'Dine in') }} · {{ order.created_at ? new Date(order.created_at).toLocaleString() : '' }}</span></div><b>{{ order.total_amount_formatted }}</b></div>
+            <div class="website-review-customer"><span><b>Name:</b> {{ order.customer?.name || order.customer_name || '—' }}</span><span><b>Phone:</b> {{ order.customer?.phone || '—' }}</span><span><b>Email:</b> {{ order.customer?.email || '—' }}</span><span><b>Birthday:</b> {{ order.customer_date_of_birth || order.customer?.date_of_birth || '—' }}</span></div>
+            <p v-if="order.order_note" class="website-review-note"><b>Order note:</b> {{ order.order_note }}</p>
+            <ul class="website-review-items"><li v-for="item in order.items || []" :key="item.id"><span>{{ item.quantity }} × {{ item.item_name }}<template v-if="item.variant_name"> ({{ item.variant_name }})</template><small v-for="addon in item.addons || []" :key="addon.id"> + {{ addon.addon_name }}</small></span><b>{{ item.line_total_formatted }}</b></li></ul>
+            <div class="website-review-payment"><span>Payment: {{ order.payment_method_label || 'Pay at restaurant' }} · {{ order.payment_status_label || 'Due' }}</span><strong>Total {{ order.total_amount_formatted }}</strong></div>
+            <label v-if="websiteRejectOrderId === order.id" class="website-reject-reason">Rejection reason<textarea v-model.trim="websiteRejectReason" rows="2" maxlength="1000" placeholder="Tell why this order cannot be accepted"></textarea></label>
+            <div class="website-review-actions"><button type="button" class="btn btn-success" :disabled="updatingOrderId === order.id || websiteRejectOrderId === order.id" @click="reviewWebsiteOrder(order, 'accept')"><i class="bi bi-check-circle"></i> {{ updatingOrderId === order.id ? 'Working...' : 'Accept & send to kitchen' }}</button><button v-if="websiteRejectOrderId !== order.id" type="button" class="btn btn-outline-danger" :disabled="updatingOrderId === order.id" @click="startRejectWebsiteOrder(order)"><i class="bi bi-x-circle"></i> Reject order</button><template v-else><button type="button" class="btn btn-light" @click="cancelRejectWebsiteOrder">Keep order</button><button type="button" class="btn btn-danger" :disabled="updatingOrderId === order.id || websiteRejectReason.length < 3" @click="reviewWebsiteOrder(order, 'reject')"><i class="bi bi-x-circle"></i> {{ updatingOrderId === order.id ? 'Rejecting...' : 'Confirm rejection' }}</button></template></div>
+          </article>
         </div>
       </section>
     </div>
@@ -122,21 +153,6 @@
         @click="errorMessage = ''"
       ></button>
     </div>
-
-    <section class="website-review-panel">
-      <header><div><h2>Website Orders</h2><p>Review customer and order details before sending an order to the kitchen.</p></div><button type="button" class="btn add-order-button" :disabled="websiteOrdersLoading" @click="loadWebsiteOrders"><i class="bi bi-arrow-clockwise"></i> Refresh</button></header>
-      <p v-if="websiteOrdersError" class="text-danger">{{ websiteOrdersError }}</p>
-      <p v-else-if="websiteOrdersLoading && !websiteOrders.length">Loading website orders...</p>
-      <p v-else-if="!websiteOrders.length">No website orders are waiting for review.</p>
-      <article v-for="order in websiteOrders" :key="order.id" class="website-review-order">
-        <div class="website-review-title"><div><strong>{{ order.order_number }}</strong><span>{{ order.fulfillment_type === 'takeaway' ? 'Takeaway / walk-in' : (order.primary_table?.table_name || 'Dine in') }} · {{ order.created_at ? new Date(order.created_at).toLocaleString() : '' }}</span></div><b>{{ order.total_amount_formatted }}</b></div>
-        <div class="website-review-customer"><span><b>Name:</b> {{ order.customer?.name || order.customer_name || '—' }}</span><span><b>Phone:</b> {{ order.customer?.phone || '—' }}</span><span><b>Email:</b> {{ order.customer?.email || '—' }}</span><span><b>Birthday:</b> {{ order.customer_date_of_birth || order.customer?.date_of_birth || '—' }}</span></div>
-        <p v-if="order.order_note"><b>Order note:</b> {{ order.order_note }}</p>
-        <ul class="website-review-items"><li v-for="item in order.items || []" :key="item.id"><span>{{ item.quantity }} × {{ item.item_name }}<template v-if="item.variant_name"> ({{ item.variant_name }})</template><small v-for="addon in item.addons || []" :key="addon.id"> + {{ addon.addon_name }}</small></span><b>{{ item.line_total_formatted }}</b></li></ul>
-        <div class="website-review-payment"><span>Payment: {{ order.payment_method_label || 'Pay at restaurant' }} · {{ order.payment_status_label || 'Due' }}</span><strong>Total {{ order.total_amount_formatted }}</strong></div>
-        <div class="website-review-actions"><button type="button" class="btn btn-success" :disabled="updatingOrderId === order.id" @click="reviewWebsiteOrder(order, 'accept')"><i class="bi bi-check-circle"></i> {{ updatingOrderId === order.id ? 'Working...' : 'Accept & send to kitchen' }}</button><button type="button" class="btn btn-outline-danger" :disabled="updatingOrderId === order.id" @click="reviewWebsiteOrder(order, 'reject')"><i class="bi bi-x-circle"></i> Reject order</button></div>
-      </article>
-    </section>
 
     <!-- Summary Cards -->
     <OrderSummaryCards
@@ -303,6 +319,9 @@ const orders = ref([]);
 const websiteOrders = ref([]);
 const websiteOrdersLoading = ref(false);
 const websiteOrdersError = ref('');
+const showWebsiteOrdersDialog = ref(false);
+const websiteRejectOrderId = ref(null);
+const websiteRejectReason = ref('');
 const loading = ref(false);
 const updatingOrderId = ref(null);
 const showCallOrderDialog = ref(false);
@@ -679,18 +698,39 @@ const loadWebsiteOrders = async () => {
   }
 };
 
+const openWebsiteOrdersDialog = () => {
+  showWebsiteOrdersDialog.value = true;
+  void loadWebsiteOrders();
+};
+
+const closeWebsiteOrdersDialog = () => {
+  if (updatingOrderId.value !== null) return;
+  showWebsiteOrdersDialog.value = false;
+  websiteRejectOrderId.value = null;
+  websiteRejectReason.value = '';
+};
+
+const startRejectWebsiteOrder = (order) => {
+  websiteRejectOrderId.value = order?.id ?? null;
+  websiteRejectReason.value = '';
+};
+
+const cancelRejectWebsiteOrder = () => {
+  websiteRejectOrderId.value = null;
+  websiteRejectReason.value = '';
+};
+
 const reviewWebsiteOrder = async (order, decision) => {
   if (!order?.id || updatingOrderId.value) return;
-  let reason = '';
-  if (decision === 'reject') {
-    reason = window.prompt('Enter a reason for rejecting this order:')?.trim() || '';
-    if (reason.length < 3) return;
-  }
+  const reason = decision === 'reject' ? websiteRejectReason.value.trim() : '';
+  if (decision === 'reject' && reason.length < 3) return;
   updatingOrderId.value = order.id;
   websiteOrdersError.value = '';
   try {
     const response = await orderService.reviewWebsiteOrder(order.id, decision, reason);
     showSuccess(response?.message || `Website order ${decision}ed.`);
+    websiteRejectOrderId.value = null;
+    websiteRejectReason.value = '';
     await Promise.all([loadWebsiteOrders(), fetchOrders({ silent: true })]);
   } catch (error) {
     websiteOrdersError.value = getErrorMessage(error, 'Unable to review this website order.');
@@ -1756,7 +1796,6 @@ watch(
 
 onMounted(() => {
   void fetchOrders();
-  void loadWebsiteOrders();
 
   startAutoRefresh();
 

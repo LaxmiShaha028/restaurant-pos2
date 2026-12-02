@@ -22,19 +22,25 @@
   font-size: 12px;
 }
 
-.website-review-panel{margin:0 0 14px;padding:14px;border:1px solid #d8e3ec;border-radius:10px;background:#f8fbfd;color:#243447}
-.website-review-panel>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-.website-review-panel h2{margin:0;font-size:17px;font-weight:800}
-.website-review-panel header p{margin:4px 0 0;color:#667085}
-.website-review-order{margin-top:10px;padding:14px;border:1px solid #e0e7ef;border-radius:8px;background:#fff}
+.website-orders-button{position:relative;display:inline-flex;align-items:center;gap:7px;border:1px solid #f4b740;background:#fff7e6;color:#9a5a00;font-weight:800}
+.website-orders-button:hover{background:#ffefc7;color:#7a4700}
+.website-order-count{display:grid;min-width:20px;height:20px;place-items:center;padding:0 5px;border-radius:99px;background:#d97706;color:#fff;font-size:11px}
+.website-orders-dialog{position:relative;display:flex;flex-direction:column;width:min(100%,900px);max-height:min(90vh,900px);padding:22px;border:1px solid #dceff3;border-radius:18px;background:#f8fbfd;box-shadow:0 24px 80px #1118273d;color:#243447}
+.website-orders-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 34px 14px 0;border-bottom:1px solid #e3eaf0}
+.website-orders-dialog-header>div{display:flex;align-items:center;gap:12px}.website-orders-dialog-header .call-order-icon{flex:none;margin:0}
+.website-orders-dialog-header h2{margin:0;font-size:20px;font-weight:800}.website-orders-dialog-header p{margin:4px 0 0;color:#667085;font-size:13px}
+.website-orders-list{display:grid;gap:12px;overflow:auto;padding:14px 4px 4px 0}
+.website-review-order{padding:15px;border:1px solid #e0e7ef;border-radius:10px;background:#fff}
 .website-review-title,.website-review-payment{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .website-review-title>div{display:grid;gap:3px}.website-review-title>div strong{font-size:14px}.website-review-title>div span{color:#667085}
 .website-review-customer{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0;color:#475467}
 .website-review-items{list-style:none;margin:10px 0;padding:0;border-top:1px solid #edf0f3}
 .website-review-items li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #edf0f3}
-.website-review-items small{color:#667085}.website-review-payment{padding:10px 0;color:#475467}
-.website-review-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
-@media(max-width:640px){.website-review-panel>header,.website-review-title,.website-review-payment{align-items:flex-start;flex-direction:column}.website-review-actions{justify-content:stretch}.website-review-actions button{flex:1}}
+.website-review-items small{color:#667085}.website-review-payment{padding:10px 0;color:#475467}.website-review-note{overflow-wrap:anywhere;color:#475467}
+.website-review-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;padding-top:10px;border-top:1px solid #edf0f3}
+.website-reject-reason{display:grid;gap:6px;margin:10px 0;color:#9f1239;font-size:12px;font-weight:700}.website-reject-reason textarea{width:100%;padding:10px;border:1px solid #fda4af;border-radius:8px;resize:vertical;color:#111827}
+.website-order-error{margin:12px 0;padding:10px 12px;border-radius:8px;background:#fff1ef;color:#b42318;font-size:13px}
+@media(max-width:640px){.website-orders-dialog{padding:16px;max-height:94vh}.website-orders-dialog-header{align-items:flex-start;flex-direction:column}.website-review-title,.website-review-payment{align-items:flex-start;flex-direction:column}.website-review-actions{justify-content:stretch;flex-wrap:wrap}.website-review-actions button{flex:1 1 100%}}
 
 
 /* =========================================================
@@ -1948,6 +1954,7 @@
 .order-management-page .call-order-error { color: #b42318; }
 .order-management-page .call-order-cancel { color: #374151; }
 .order-management-page .call-order-submit { color: #fff; }
+.order-management-page .website-orders-dialog{color:#243447}.order-management-page .website-orders-dialog h2{color:#111827}.order-management-page .website-orders-dialog p{color:#667085}.order-management-page .website-review-order{color:#344054}.order-management-page .website-review-title span,.order-management-page .website-review-title strong,.order-management-page .website-review-customer,.order-management-page .website-review-items,.order-management-page .website-review-payment{color:#475467}.order-management-page .website-review-items b,.order-management-page .website-review-payment strong,.order-management-page .website-review-title>b{color:#111827}.order-management-page .website-order-error{color:#b42318}
 @media (max-width: 767.98px) {
   .order-management-page .order-page-header {
     min-height: 0;
@@ -1958,7 +1965,7 @@
     display: grid;
     width: 100%;
     flex: 0 0 auto !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
   }
 
