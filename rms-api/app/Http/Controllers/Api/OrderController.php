@@ -8,6 +8,7 @@ use App\Http\Requests\Api\OrderIndexRequest;
 use App\Http\Requests\Api\StoreOrderRequest;
 use App\Http\Requests\Api\UpdateOrderStatusRequest;
 use App\Http\Resources\OrderResource;
+use App\Mail\WebsiteOrderDecisionMail;
 use App\Models\Order;
 use App\Models\Central\PaymentMethod as CentralPaymentMethod;
 use App\Services\OrderService;
@@ -16,6 +17,7 @@ use App\Models\Customer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 use App\Traits\HasAuditLog;
@@ -929,6 +931,20 @@ public function editOptions(
             (int) $request->user()->id,
         );
         $this->audit('orders', $data['decision'] === 'accept' ? 'website_order_accepted' : 'website_order_rejected', $updatedOrder, null, ['status' => $updatedOrder->status], 'Website order '.$data['decision'].' #'.$updatedOrder->id);
+        $updatedOrder->loadMissing(['customer', 'items.addons']);
+        $customerEmail = $updatedOrder->customer_email ?: $updatedOrder->customer?->email;
+        if ($customerEmail && config('mail.default') !== 'log') {
+            try {
+                Mail::to($customerEmail)->send(new WebsiteOrderDecisionMail(
+                    $updatedOrder,
+                    $data['decision'],
+                    $data['reason'] ?? null,
+                    $request->attributes->get('tenant')?->name,
+                ));
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
         return response()->json(['success' => true, 'message' => 'Website order '.($data['decision'] === 'accept' ? 'accepted and sent to kitchen.' : 'rejected.'), 'data' => new OrderResource($updatedOrder)]);
     }
 

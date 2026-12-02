@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Mail;
+
+use App\Models\Order;
+use Illuminate\Bus\Queueable;
+use Illuminate\Mail\Mailable;
+use Illuminate\Queue\SerializesModels;
+
+class WebsiteOrderDecisionMail extends Mailable
+{
+    use Queueable;
+    use SerializesModels;
+
+    public function __construct(
+        public Order $order,
+        public string $decision,
+        public ?string $reason = null,
+        public ?string $restaurantName = null,
+    ) {
+    }
+
+    public function build(): static
+    {
+        $accepted = $this->decision === 'accept';
+
+        return $this
+            ->subject(($accepted ? 'Order accepted' : 'Order update') . ' · ' . $this->order->order_number)
+            ->view('emails.orders.website-decision');
+    }
+}
