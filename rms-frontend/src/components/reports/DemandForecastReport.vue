@@ -86,9 +86,9 @@
             </tbody>
           </table>
         </div>
-        <nav v-if="forecastPageCount > 1" class="forecast-pagination" aria-label="Expected menu demand pages">
+        <nav class="forecast-pagination" aria-label="Expected menu demand pages">
           <span>Showing {{ forecastPageStart }}-{{ forecastPageEnd }} of {{ forecastRows.length }}</span>
-          <div><button type="button" :disabled="forecastPage === 1" @click="forecastPage--">Previous</button><span>Page {{ forecastPage }} of {{ forecastPageCount }}</span><button type="button" :disabled="forecastPage === forecastPageCount" @click="forecastPage++">Next</button></div>
+          <div><button type="button" :disabled="forecastPage === 1" @click="forecastPage--">Previous</button><button v-for="page in forecastPageCount" :key="page" type="button" :class="{ active: forecastPage === page }" :aria-current="forecastPage === page ? 'page' : undefined" @click="forecastPage = page">{{ page }}</button><button type="button" :disabled="forecastPage === forecastPageCount" @click="forecastPage++">Next</button></div>
         </nav>
       </div>
 
@@ -330,6 +330,6 @@ onMounted(loadForecast)
 .forecast-message.is-warning { margin-bottom: 10px; border-color: #bfe5eb; background: #edf8fb; color: #327c8a; }
 .forecast-warning-text { color: #267f91; font-weight: 650; }
 .forecast-footnote { font-size: 11px; }
-.forecast-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;color:#667085;font-size:11px}.forecast-pagination>div{display:flex;align-items:center;gap:8px}.forecast-pagination button{padding:7px 10px;border:1px solid #d7e3e7;border-radius:6px;background:#fff;color:#172033;font-size:11px;cursor:pointer}.forecast-pagination button:disabled{opacity:.45;cursor:not-allowed}
+.forecast-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;color:#667085;font-size:11px}.forecast-pagination>div{display:flex;align-items:center;gap:8px}.forecast-pagination button{padding:7px 10px;border:1px solid #d7e3e7;border-radius:6px;background:#fff;color:#172033;font-size:11px;cursor:pointer}.forecast-pagination button:disabled{opacity:.45;cursor:not-allowed}.forecast-pagination button.active{border-color:#58b9ca;background:#e7f7fa;color:#176b7b;font-weight:700}
 @media (max-width: 760px) { .forecast-summary-grid, .forecast-comparison-summary, .forecast-insights-grid, .forecast-chart-grid { grid-template-columns: 1fr; } }
 </style>
