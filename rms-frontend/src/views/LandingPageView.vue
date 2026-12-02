@@ -120,7 +120,7 @@
 
         <article v-else class="site-preview home-preview offer-preview" :style="themeStyle">
           <div class="promo-bar">{{ promotionBarText }}</div>
-          <nav><strong><a href="#" @click.prevent="showOfferPage = false">{{ form.name || 'SOPNO' }}</a></strong><div><a href="#" @click.prevent="showOfferPage = false">{{ form.navHome }}</a><a href="#" class="active" @click.prevent="showOfferPage = true">{{ form.navHappy }}</a><a href="#rewards">{{ form.navRewards }}</a><a href="#reserve">{{ form.navReserve }}</a><a href="#contact">{{ form.navContact }}</a></div></nav>
+          <nav><strong><a href="#" @click.prevent="showOfferPage = false">{{ form.name || 'SOPNO' }}</a></strong><div><a href="#" @click.prevent="showOfferPage = false">{{ form.navHome }}</a><a href="#menu" @click.prevent="showOfferPage = false; scrollToSection('menu')">{{ form.navMenu }}</a><a v-if="isPublicPage" href="#guest-order" @click.prevent="showOfferPage = false; scrollToSection('guest-order')">Order</a><a href="#" class="active" @click.prevent="showOfferPage = true">{{ form.navHappy }}</a><a href="#rewards">{{ form.navRewards }}</a><a href="#reserve">{{ form.navReserve }}</a><a href="#contact">{{ form.navContact }}</a></div></nav>
           <section class="hero">
             <div class="hero-copy">
               <h2>{{ form.headline || 'happy hours' }}</h2>
@@ -513,11 +513,14 @@ const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).forma
 const promotionsLoaded = ref(false)
 const saved = ref(false)
 const showOfferPage = ref(false)
+const scrollToSection = (sectionId) => {
+  requestAnimationFrame(() => {
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+}
 const openRewards = () => {
   showOfferPage.value = true
-  requestAnimationFrame(() => {
-    document.getElementById('rewards')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  })
+  scrollToSection('rewards')
 }
 const isSaving = ref(false)
 const isLoadingPublic = ref(false)
