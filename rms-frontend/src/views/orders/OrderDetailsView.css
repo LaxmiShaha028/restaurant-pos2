@@ -2085,6 +2085,10 @@
    ========================================================================== */
 
 @media print {
+  .order-details-page,
+  .order-details-page * {
+    visibility: visible !important;
+  }
   .order-details-page {
     padding: 0;
 
