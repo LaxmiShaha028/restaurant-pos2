@@ -76,7 +76,7 @@
           <table>
             <thead><tr><th>Date</th><th>Menu item</th><th>Forecast quantity</th><th>Matching weekdays used</th></tr></thead>
             <tbody>
-              <tr v-for="row in forecastRows" :key="`${row.date}-${row.menu_item_id}-${row.variant_id || 0}`">
+              <tr v-for="row in paginatedForecastRows" :key="`${row.date}-${row.menu_item_id}-${row.variant_id || 0}`">
                 <td>{{ formatDate(row.date) }}</td>
                 <td>{{ row.item_name }}</td>
                 <td>{{ number(row.forecast_quantity) }}</td>
@@ -86,6 +86,10 @@
             </tbody>
           </table>
         </div>
+        <nav v-if="forecastPageCount > 1" class="forecast-pagination" aria-label="Expected menu demand pages">
+          <span>Showing {{ forecastPageStart }}-{{ forecastPageEnd }} of {{ forecastRows.length }}</span>
+          <div><button type="button" :disabled="forecastPage === 1" @click="forecastPage--">Previous</button><span>Page {{ forecastPage }} of {{ forecastPageCount }}</span><button type="button" :disabled="forecastPage === forecastPageCount" @click="forecastPage++">Next</button></div>
+        </nav>
       </div>
 
       <div class="forecast-panel">
@@ -147,7 +151,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Bar, Pie } from 'vue-chartjs'
 import {
   ArcElement,
@@ -167,6 +171,8 @@ const error = ref('')
 const forecastDays = ref(7)
 const chartDays = ref(28)
 const result = ref({})
+const forecastPage = ref(1)
+const forecastPageSize = 10
 
 const meta = computed(() => result.value.meta || {})
 const forecast = computed(() => result.value.forecast || [])
@@ -183,6 +189,11 @@ const forecastRows = computed(() => forecast.value.flatMap(day =>
   (day.items || []).map(item => ({ ...item, date: day.date, history_days_used: day.history_days_used })),
 ))
 const forecastTotal = computed(() => forecastRows.value.reduce((total, row) => total + Number(row.forecast_quantity || 0), 0))
+const forecastPageCount = computed(() => Math.max(1, Math.ceil(forecastRows.value.length / forecastPageSize)))
+const paginatedForecastRows = computed(() => forecastRows.value.slice((forecastPage.value - 1) * forecastPageSize, forecastPage.value * forecastPageSize))
+const forecastPageStart = computed(() => forecastRows.value.length ? (forecastPage.value - 1) * forecastPageSize + 1 : 0)
+const forecastPageEnd = computed(() => Math.min(forecastPage.value * forecastPageSize, forecastRows.value.length))
+watch(forecastRows, () => { forecastPage.value = 1 })
 const comparisonChartData = computed(() => ({
   labels: comparisonDaily.value.map(row => formatDate(row.date)),
   datasets: [
@@ -319,5 +330,6 @@ onMounted(loadForecast)
 .forecast-message.is-warning { margin-bottom: 10px; border-color: #bfe5eb; background: #edf8fb; color: #327c8a; }
 .forecast-warning-text { color: #267f91; font-weight: 650; }
 .forecast-footnote { font-size: 11px; }
+.forecast-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;color:#667085;font-size:11px}.forecast-pagination>div{display:flex;align-items:center;gap:8px}.forecast-pagination button{padding:7px 10px;border:1px solid #d7e3e7;border-radius:6px;background:#fff;color:#172033;font-size:11px;cursor:pointer}.forecast-pagination button:disabled{opacity:.45;cursor:not-allowed}
 @media (max-width: 760px) { .forecast-summary-grid, .forecast-comparison-summary, .forecast-insights-grid, .forecast-chart-grid { grid-template-columns: 1fr; } }
 </style>
