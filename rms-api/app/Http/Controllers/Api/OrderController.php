@@ -933,7 +933,7 @@ public function editOptions(
         $this->audit('orders', $data['decision'] === 'accept' ? 'website_order_accepted' : 'website_order_rejected', $updatedOrder, null, ['status' => $updatedOrder->status], 'Website order '.$data['decision'].' #'.$updatedOrder->id);
         $updatedOrder->loadMissing(['customer', 'items.addons']);
         $customerEmail = $updatedOrder->customer_email ?: $updatedOrder->customer?->email;
-        if ($customerEmail && config('mail.default') !== 'log') {
+        if ($customerEmail) {
             try {
                 Mail::to($customerEmail)->send(new WebsiteOrderDecisionMail(
                     $updatedOrder,
@@ -943,9 +943,23 @@ public function editOptions(
                 ));
             } catch (Throwable $exception) {
                 report($exception);
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Order '.($data['decision'] === 'accept' ? 'accepted' : 'rejected').', but the customer email could not be sent. Check the backend mail settings and logs.',
+                    'data' => new OrderResource($updatedOrder),
+                    'email_sent' => false,
+                ]);
             }
         }
-        return response()->json(['success' => true, 'message' => 'Website order '.($data['decision'] === 'accept' ? 'accepted and sent to kitchen.' : 'rejected.'), 'data' => new OrderResource($updatedOrder)]);
+        $message = 'Website order '.($data['decision'] === 'accept' ? 'accepted and sent to kitchen.' : 'rejected.');
+        if (!$customerEmail) {
+            $message .= ' No customer email address was provided.';
+        } elseif (config('mail.default') === 'log') {
+            $message .= ' Email is logged only because MAIL_MAILER is set to log.';
+        } else {
+            $message .= ' Customer email sent.';
+        }
+        return response()->json(['success' => true, 'message' => $message, 'data' => new OrderResource($updatedOrder), 'email_sent' => (bool) $customerEmail && config('mail.default') !== 'log']);
     }
 
     public function complete(
