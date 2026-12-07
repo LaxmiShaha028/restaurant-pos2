@@ -1,0 +1,241 @@
+Restaurant Management System
+User Manual · Version 1.0 · 10 November 2026
+A simple guide for restaurant staff, managers, and administrators.
+
+
+
+
+
+Contents
+Welcome to Restaurant Management System!
+Roles and access
+Sign in and find your way
+A typical day
+Orders and kitchen
+Reservations, tables, and guests
+Menu and offers
+Billing and payments
+Inventory and suppliers
+Staff, attendance, and finance
+Reports, settings, and audit log
+Platform administration
+Troubleshooting
+Quick reference
+Need help?
+
+1. Welcome to Restaurant Management System!
+Welcome to the Restaurant Management System (RMS), your platform to take orders, run the kitchen, manage tables and guests, and track billing and stock easily and securely.
+What makes RMS special?
+Orders, kitchen, billing, and reservations in one place
+Simple POS flow: pick a table, add items, then send to the kitchen or pay
+Live Kitchen Display to follow preparation from start to ready
+Role-based access, so each person sees only what they need
+Clear reports, stock tracking, and audit history
+
+
+2. Roles and access
+What you can see and do depends on your role.
+Role
+Usually does
+Administrator
+Manages users, roles, and restaurant settings
+Manager
+Oversees service, finance, and reports
+Waiter
+Creates and manages orders, tables, and reservations
+Chef
+Views tickets and updates preparation status
+
+Account rules
+Use only your own account. Never share your password.
+Missing page or "Access Denied"? Ask the administrator to check your role.
+3. Sign in and find your way
+Sign in
+Open the RMS address given by your organization (use the restaurant link or code if you have one).
+Enter your login details.
+Select Sign in. You will land on the dashboard or your default page.
+
+The sidebar
+Section
+Pages
+Operations
+Dashboard, Orders, POS Order, Kitchen Display, Table Management, Billing
+Guest
+Reservations, Customers
+Back Office
+Menu, Inventory, Suppliers, Staff, Salary Management, Expenses and finance
+Insights
+Reports
+System
+Settings, Users, Audit Log
+
+You may see fewer sections depending on your role.
+
+
+4. A typical day
+Before service: Check the menu, prices, tax and service charge, payment methods, staff access, table layout, and reservations.
+During service: Pick a table (or parcel order), add items and guest details, then send to the kitchen or take payment.
+Track progress: Use Kitchen Display and Orders. Keep tables and reservations up to date.
+At checkout: Record payment, check any amount still due, and confirm in Billing.
+After service: Review reports and exceptions. Managers can record expenses and check the audit log.
+5. Orders and kitchen
+Take a POS order
+Open POS Order and select an available table. For joined tables, pick tables from the same section; the first one is the primary table.
+Choose a category or search for an item. Pick any variants or add-ons, then add it.
+In Order Details, change quantities, remove wrong lines, and check notes. Use Clear All only to remove everything.
+Open Guest Info to set guest count, choose or create a customer, and add an order note.
+Check the subtotal, discount, offer, VAT, service charge, and total. Discounts may need extra permission.
+Select Send Order (payment stays due) or Pay (take payment now).
+
+
+
+Follow the kitchen
+Submits the order.
+Kitchen staff open Kitchen Display, see new tickets, and update status as food is prepared and ready.
+Use Orders to see the full picture: kitchen progress, payment, and table activity.
+
+
+
+Manage existing orders
+In Orders, search or filter, then open an order to check items, table, guest, status, and balance.
+Use Add Order for a new order. For takeaway or counter service, use the takeaway flow.
+Pickup Display shows ready orders. Authorized staff can call a ready order from Orders.
+Send voids, refunds, and payment disputes to a manager or administrator.
+
+
+6. Reservations, tables, and guests
+Reservations
+Open Reservations to see the schedule.
+Select Add Reservation. Enter guest name, date and time, party size, contact details, and notes or table if available.
+Review and save.
+To change a booking, use the row actions to view, edit, or update it.
+When guests arrive, use the seating action so the table and reservation stay in sync.
+
+
+Table Management
+Add or edit tables with a clear name, section, and capacity.
+Check active reservations and orders before changing or removing a table.
+Keep table names the same as the physical signs.
+
+
+Customers
+Search the directory, view a profile, or add a customer.
+Search first so you don't create a duplicate record.
+Use customer information for restaurant business only.
+
+7. Menu and offers
+Menu setup
+Open Menu. It has four tabs: Categories, Menu Items, Variants, Add-ons.
+Create categories first.
+Add each item with a name, category, description, and price. Set availability and image if needed.
+Add variants for size or style, and add-ons for extras.
+Save, then check the item in POS to confirm options and price.
+
+
+Offers
+Open Offer.
+Enter the benefit or discount, who qualifies, and the active dates.
+Check how the offer changes checkout before making it active.
+Follow restaurant policy on combining discounts.
+
+
+
+8. Billing and payments
+Record a payment in POS
+Select Pay in the POS order panel.
+Pick a payment method (cash, card, mobile payment, bikash, bank transfer, or Stripe, depending on setup).
+Enter the amount collected. Partial payment is allowed; the rest stays Due.
+Add a transaction reference if you have one.
+Check total, amount paying now, and remaining due.
+Select Confirm Payment and Order.
+Confirm the success message or check Orders/Billing before taking another payment.
+
+Billing and settlement
+Open Billing and use date and status filters.
+Check totals and remaining due before closing a shift.
+For corrections, get manager approval and use the supported action on the record.
+
+9. Inventory and suppliers
+Inventory
+Open Inventory. Use Warehouse Stock to manage raw materials, current warehouse quantities, stock lots, expiry information, adjustments, and warehouse movement history.
+Use Restaurant Stock to review restaurant quantities and stock movements. Authorized staff can transfer stock from warehouse to restaurant, use saved Daily Transfer templates, and record damage or wastage with a reason.
+Use Recipe Mapping to link menu items and add-ons to the raw materials used to prepare them. Check item, unit, quantity, and resulting stock before confirming. Enter changes promptly.
+
+
+
+
+Suppliers and purchasing
+Open Suppliers to manage contacts and records.
+For purchase orders: pick the supplier, add products and quantities, review, then save or submit.
+Record receipts and supplier payments in their own workflow. Keep invoices and references.
+Use purchase returns for goods actually returned and record the settlement or supplier credit in the return workflow. Apply supplier credits to eligible purchase balances only when supported by the documents.
+Use returns or credits only for real, documented adjustments.
+ 
+
+10. Staff, attendance, and finance
+Staff and users
+Staff holds employee records and includes Employees, Attendance, and Shift Schedule tabs.
+Use Attendance to record and review staff attendance and breaks. Use Shift Schedule to plan shifts and manage schedule changes. Check dates and employee details before saving.
+Users manages login accounts and roles. Give only the permissions a job needs. Disable access when someone leaves.
+Salary Management is for authorized administrators only.
+
+
+Expenses and income
+Expenses: record date, category, amount, and a note or reference.
+Other Income: record income that isn't normal order sales.
+Check dates and categories so reports stay accurate.
+
+Accounting views
+Authorized managers can open Chart of Accounts, Journal Entries, and Business Overview. These accounting pages include Profit and Loss, Balance Sheet, Trial Balance, General Ledger, and Owner Ledger views where available.
+11. Reports, settings, and audit log
+Reports: Choose a report, set the period and filters, then review before exporting or sharing. Available reports include sales and operations, attendance, demand forecasting, and accounting reports such as Profit and Loss, Balance Sheet, Trial Balance, General Ledger, and Owner Ledger, subject to role access. Totals can change if records are corrected.
+Settings (administrators): Check restaurant identity, currency, VAT, service charge, receipt options, and payment methods. Test a POS order after any price or tax change. Landing Page Settings controls the public landing page, where enabled.
+Landing Page Settings: Configure the restaurant public landing page where enabled. Preview the public page after changes.
+Audit Log: Review recorded activity with filters and details. It is for investigation only and does not reverse a transaction.
+
+
+
+
+12. Platform administration
+The Super Admin area is separate from restaurant accounts and is for platform operators only. It covers restaurant records, subscription plans and status, and payment/revenue administration. Create or suspend a restaurant only under platform policy.
+Create subscription plan.
+Create restaurant.
+Manage Dashboard.
+Restaurant users who can't sign in because of account or subscription problems should contact their platform operator.
+
+
+
+13. Troubleshooting
+Problem
+What to do
+Can't sign in
+Check you're using the right restaurant link and account. Check caps lock and try once more. Then ask an administrator to confirm the account is active or reset access.
+Page missing or access denied
+Ask your administrator to review your role. Never use someone else's account.
+POS won't load menu or tables
+Refresh once and check your network. If it continues, note the time and report it.
+Order seems not to submit
+Wait for the result, then check Orders before retrying. Note any error shown.
+Payment unclear
+Check Orders and Billing for amount, method, reference, and due balance before trying again. Tell a manager about any mismatch.
+Inventory or totals look wrong
+Check item, unit, date range, discount, VAT/service settings, transfer, wastage, purchase return, and transaction history. Ask a manager to fix the source record.
+
+14. Need help?
+If this guide doesn't solve your problem, contact support.
+Issue type
+Contact
+Response time
+Access, role, or password
+Restaurant administrator: [name / phone / email]
+within 1 hour
+POS, kitchen, or billing problem during service
+Manager on duty: [name / phone]
+within 15 minutes
+Software error or subscription issue
+Platform support: [email / phone]
+within 1 business day
+
+Support hours: 9:00 AM – 11:00 PM, daily
+
+Restaurant Management System – User Manual · Version 1.0 · Prepared 10 November 2026.
