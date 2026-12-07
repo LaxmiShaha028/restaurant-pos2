@@ -238,7 +238,7 @@ class TenantDemoDataSeeder extends Seeder
             $expenseCategoryId = $db->table('expense_categories')->orderBy('id')->value('id');
             if (!$expenseCategoryId) {
                 $expenseCategoryId = $db->table('expense_categories')->insertGetId([
-                    'name' => self::PREFIX.'General Expense',
+                    'name' => self::PREFIX.'Expense',
                     'description' => 'Local demo category',
                     'created_at' => $now,
                     'updated_at' => $now,

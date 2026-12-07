@@ -16,7 +16,7 @@ class ExpenseCategorySeeder extends Seeder
 
             [
                 'name' =>
-                    'Raw Materials',
+                    'Ingredients',
 
                 'description' =>
                     'Food ingredients and kitchen raw materials.',
@@ -32,7 +32,7 @@ class ExpenseCategorySeeder extends Seeder
 
             [
                 'name' =>
-                    'Utility Bills',
+                    'Utilities',
 
                 'description' =>
                     'Electricity, water, gas and internet bills.',

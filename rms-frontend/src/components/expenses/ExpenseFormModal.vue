@@ -577,6 +577,14 @@ function createCategory(){
     return
   }
 
+  if(/\s/u.test(name)){
+
+    localCategoryError.value =
+      'Category name must be one word. Use a hyphen if needed.'
+
+    return
+  }
+
   localCategoryError.value =
     ''
 

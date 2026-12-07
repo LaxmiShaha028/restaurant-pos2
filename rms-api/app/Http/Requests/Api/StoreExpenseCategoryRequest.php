@@ -48,6 +48,7 @@ class StoreExpenseCategoryRequest extends FormRequest
                 'required',
                 'string',
                 'max:150',
+                'regex:/^\S+$/u',
             ],
 
             'description' => [
@@ -68,6 +69,9 @@ class StoreExpenseCategoryRequest extends FormRequest
 
             'name.max' =>
                 'Category name may not be greater than 150 characters.',
+
+            'name.regex' =>
+                'Category name must be a single word with no spaces.',
 
             'description.max' =>
                 'Category description may not be greater than 2000 characters.',
