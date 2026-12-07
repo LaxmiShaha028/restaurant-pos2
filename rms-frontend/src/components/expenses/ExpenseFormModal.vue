@@ -86,28 +86,49 @@
           </div>
 
 
-          <select
-            v-model="form.expense_category_id"
-            required
-          >
-
-            <option value="">
-              {{
-                categories.length
-                  ? 'Select Category'
-                  : 'No categories available'
-              }}
-            </option>
-
-            <option
-              v-for="category in categories"
-              :key="category.id"
-              :value="category.id"
+          <div class="expense-category-select">
+            <button
+              type="button"
+              class="expense-category-select-trigger"
+              :aria-expanded="categoryDropdownOpen"
+              :disabled="categories.length === 0"
+              @click="categoryDropdownOpen = !categoryDropdownOpen"
+              @keydown.escape="categoryDropdownOpen = false"
             >
-              {{ category.name }}
-            </option>
+              <span class="expense-category-select-value">
+                {{ selectedCategoryName || (categories.length ? 'Select Category' : 'No categories available') }}
+              </span>
+              <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
 
-          </select>
+            <div
+              v-if="categoryDropdownOpen"
+              class="expense-category-select-menu"
+              role="listbox"
+              aria-label="Expense category"
+            >
+              <button
+                v-for="category in categories"
+                :key="category.id"
+                type="button"
+                class="expense-category-select-option"
+                :class="{ 'is-selected': String(form.expense_category_id) === String(category.id) }"
+                :title="category.name"
+                role="option"
+                :aria-selected="String(form.expense_category_id) === String(category.id)"
+                @click="selectCategory(category)"
+              >
+                {{ category.name }}
+              </button>
+            </div>
+          </div>
+
+          <small
+            v-if="localCategoryError && !showCategoryCreator"
+            class="expense-category-error"
+          >
+            {{ localCategoryError }}
+          </small>
 
 
           <small
@@ -401,6 +422,9 @@ const form = reactive({
 const showCategoryCreator =
   ref(false)
 
+const categoryDropdownOpen =
+  ref(false)
+
 
 const localCategoryError =
   ref('')
@@ -433,6 +457,14 @@ const paidByName = computed(()=>{
     'Current User'
   )
 
+})
+
+const selectedCategoryName = computed(() => {
+  const selected = props.categories.find(
+    (category) => String(category.id) === String(form.expense_category_id),
+  )
+
+  return selected?.name || ''
 })
 
 
@@ -521,6 +553,9 @@ watch(
     form.expense_category_id =
       categoryId
 
+    categoryDropdownOpen.value =
+      false
+
     showCategoryCreator.value =
       false
 
@@ -559,6 +594,12 @@ function toggleCategoryCreator(){
   localCategoryError.value =
     ''
 
+}
+
+function selectCategory(category) {
+  form.expense_category_id = category.id
+  categoryDropdownOpen.value = false
+  localCategoryError.value = ''
 }
 
 
@@ -606,6 +647,13 @@ function createCategory(){
 
 function submit(){
 
+  if(!form.expense_category_id){
+    localCategoryError.value =
+      'Please select an expense category.'
+
+    return
+  }
+
   emit(
     'submit',
     {
@@ -628,6 +676,7 @@ function close(){
 function resetForm(){
 
   form.expense_category_id=''
+  categoryDropdownOpen.value = false
 
   form.expense_date=''
 
@@ -678,6 +727,83 @@ function resetCategoryForm(){
 .expense-category-help {
   display: block;
   margin-top: 6px;
+}
+
+.expense-category-select {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.expense-category-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 31px;
+  min-width: 0;
+  padding: 0 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.expense-category-select-trigger:disabled {
+  cursor: not-allowed;
+  opacity: .65;
+}
+
+.expense-category-select-value {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.expense-category-select-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 3px);
+  right: 0;
+  left: 0;
+  max-height: 180px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, .16);
+}
+
+.expense-category-select-option {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #111827;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.expense-category-select-option:hover,
+.expense-category-select-option.is-selected {
+  background: #e8f4f6;
 }
 
 .expense-category-quick-add {
