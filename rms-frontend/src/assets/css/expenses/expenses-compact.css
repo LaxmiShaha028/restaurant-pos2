@@ -409,6 +409,18 @@
     max-width: 100%;
 }
 
+.expense-modal .form-group select {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.expense-modal .form-group select option {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .form-group {
     gap: 3px;
     margin-bottom: 8px;
