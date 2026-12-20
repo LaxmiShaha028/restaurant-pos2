@@ -2580,9 +2580,6 @@ const isTrialSubscription = computed(() => {
   const trialEndTimestamp = currentSubscription.trial_end_at
     ? new Date(currentSubscription.trial_end_at).getTime()
     : Number.NaN
-  const subscriptionEndTimestamp = currentSubscription.end_at
-    ? new Date(currentSubscription.end_at).getTime()
-    : Number.NaN
 
   return (
     currentSubscription.status === 'active' &&
@@ -2625,6 +2622,10 @@ const isExpiredTrialSubscription = computed(() => {
           currentSubscription.trial_end_at,
         ).getTime()
       : Number.NaN
+
+  const subscriptionEndTimestamp = currentSubscription.end_at
+    ? new Date(currentSubscription.end_at).getTime()
+    : Number.NaN
 
 
   return (
