@@ -3009,7 +3009,7 @@ class SubscriptionPaymentController extends Controller
 
             if (
                 ! $subscription ||
-                ! $subscription->trial_end_at ||
+                (! $subscription->trial_end_at && ! $subscription->end_at) ||
                 ! $subscription->plan ||
                 (float) $subscription->plan->price > 0 ||
                 ! in_array($subscription->status, ['active', 'expired'], true)
@@ -3023,7 +3023,7 @@ class SubscriptionPaymentController extends Controller
             }
 
             $trialHasEnded = $subscription->status === 'expired'
-                || $subscription->trial_end_at->lte(now())
+                || ($subscription->trial_end_at && $subscription->trial_end_at->lte(now()))
                 || ($subscription->end_at && $subscription->end_at->lte(now()));
 
             if (! $trialHasEnded) {
@@ -3044,10 +3044,11 @@ class SubscriptionPaymentController extends Controller
                 ], 422);
             }
 
-            $subscription->trial_end_at = $subscription->trial_end_at->copy()->addDays(7);
-            if ($subscription->end_at) {
-                $subscription->end_at = $subscription->end_at->copy()->addDays(7);
-            }
+            $newTrialEnd = ($subscription->trial_end_at ?? $subscription->end_at)->copy()->addDays(7);
+            $subscription->trial_end_at = $newTrialEnd;
+            $subscription->end_at = $subscription->end_at
+                ? $subscription->end_at->copy()->addDays(7)
+                : $newTrialEnd->copy();
             $subscription->status = 'active';
             $subscription->cancelled_at = null;
             $subscription->cancel_reason = null;

@@ -2577,12 +2577,12 @@ const isTrialSubscription = computed(() => {
     return false
   }
 
-  const trialEndTimestamp =
-    currentSubscription.trial_end_at
-      ? new Date(
-          currentSubscription.trial_end_at,
-        ).getTime()
-      : Number.NaN
+  const trialEndTimestamp = currentSubscription.trial_end_at
+    ? new Date(currentSubscription.trial_end_at).getTime()
+    : Number.NaN
+  const subscriptionEndTimestamp = currentSubscription.end_at
+    ? new Date(currentSubscription.end_at).getTime()
+    : Number.NaN
 
   return (
     currentSubscription.status === 'active' &&
@@ -2630,11 +2630,10 @@ const isExpiredTrialSubscription = computed(() => {
   return (
     ['active', 'expired'].includes(currentSubscription.status) &&
     Number(currentPlan.price || 0) <= 0 &&
-    !Number.isNaN(trialEndTimestamp) &&
     (
       currentSubscription.status === 'expired' ||
-      trialEndTimestamp <= currentTime.value ||
-      subscriptionHasEnded.value
+      (!Number.isNaN(trialEndTimestamp) && trialEndTimestamp <= currentTime.value) ||
+      (!Number.isNaN(subscriptionEndTimestamp) && subscriptionEndTimestamp <= currentTime.value)
     )
   )
 })
