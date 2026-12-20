@@ -2979,4 +2979,97 @@ class SubscriptionPaymentController extends Controller
             'errors' => null,
         ]);
     }
+
+
+    /** Extend the latest free trial by exactly seven days. */
+    public function extendTrial(
+        Request $request,
+        int $restaurant
+    ): JsonResponse {
+        return DB::connection('central')->transaction(function () use ($restaurant): JsonResponse {
+            $restaurantModel = Restaurant::on('central')
+                ->lockForUpdate()
+                ->find($restaurant);
+
+            if (! $restaurantModel) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Restaurant was not found.',
+                    'data' => null,
+                    'errors' => null,
+                ], 404);
+            }
+
+            $subscription = Subscription::on('central')
+                ->with('plan')
+                ->where('restaurant_id', $restaurantModel->id)
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
+
+            if (
+                ! $subscription ||
+                ! $subscription->trial_end_at ||
+                ! $subscription->plan ||
+                (float) $subscription->plan->price > 0 ||
+                ! in_array($subscription->status, ['active', 'expired'], true)
+            ) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Only the current free trial can be extended.',
+                    'data' => null,
+                    'errors' => null,
+                ], 422);
+            }
+
+            $trialHasEnded = $subscription->status === 'expired'
+                || $subscription->trial_end_at->lte(now())
+                || ($subscription->end_at && $subscription->end_at->lte(now()));
+
+            if (! $trialHasEnded) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'This trial has not expired yet.',
+                    'data' => null,
+                    'errors' => null,
+                ], 422);
+            }
+
+            if (! in_array($restaurantModel->status, ['active', 'inactive'], true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'This restaurant cannot be reactivated from its current status.',
+                    'data' => ['restaurant_status' => $restaurantModel->status],
+                    'errors' => null,
+                ], 422);
+            }
+
+            $subscription->trial_end_at = $subscription->trial_end_at->copy()->addDays(7);
+            if ($subscription->end_at) {
+                $subscription->end_at = $subscription->end_at->copy()->addDays(7);
+            }
+            $subscription->status = 'active';
+            $subscription->cancelled_at = null;
+            $subscription->cancel_reason = null;
+            $subscription->save();
+
+            if ($restaurantModel->status === 'inactive') {
+                $restaurantModel->status = 'active';
+                $restaurantModel->save();
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Trial extended by 7 days.',
+                'data' => [
+                    'subscription' => $subscription->fresh()->load('plan'),
+                    'restaurant' => [
+                        'id' => $restaurantModel->id,
+                        'status' => $restaurantModel->fresh()->status,
+                    ],
+                ],
+                'errors' => null,
+            ]);
+        });
+    }
 }

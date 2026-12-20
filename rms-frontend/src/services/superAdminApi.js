@@ -703,6 +703,19 @@ export async function updateSubscriptionStatus(
 }
 
 
+export async function extendRestaurantTrial(restaurantId) {
+  try {
+    const response = await api.post(
+      `${CENTRAL_BASE_URL}/restaurants/${restaurantId}/subscriptions/extend-trial`,
+    )
+
+    return response.data
+  } catch (error) {
+    throw new Error(normalizeError(error))
+  }
+}
+
+
 /*
 |--------------------------------------------------------------------------
 | Create Restaurant

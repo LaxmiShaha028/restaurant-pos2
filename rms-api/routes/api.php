@@ -515,6 +515,11 @@ Route::patch(
     ]
 );
 
+Route::post(
+    '/restaurants/{restaurant}/subscriptions/extend-trial',
+    [SubscriptionPaymentController::class, 'extendTrial']
+);
+
 /*
 |--------------------------------------------------------------------------
 | Payment History

@@ -956,6 +956,17 @@
               Activate Paid Plan
             </button>
 
+            <button
+              v-if="isExpiredTrialSubscription"
+              type="button"
+              class="btn btn-outline-warning"
+              :disabled="trialExtensionSubmitting"
+              @click="handleExtendTrial"
+            >
+              <i class="bi bi-calendar-plus me-1"></i>
+              {{ trialExtensionSubmitting ? 'Extending...' : 'Extend Trial 7 Days' }}
+            </button>
+
             <!-- Active Paid -->
             <button
               v-else-if="isPaidSubscription"
@@ -2304,6 +2315,7 @@ import {
   getStripePaymentDocuments,
   resetTenantAdminCredentials,
   updateSubscriptionStatus,
+  extendRestaurantTrial,
   completeSubscriptionRenewal,
   getSubscriptionPlans,
   upgradeTrialToPaid,
@@ -2616,10 +2628,14 @@ const isExpiredTrialSubscription = computed(() => {
 
 
   return (
-    currentSubscription.status === 'expired' &&
+    ['active', 'expired'].includes(currentSubscription.status) &&
     Number(currentPlan.price || 0) <= 0 &&
     !Number.isNaN(trialEndTimestamp) &&
-    trialEndTimestamp <= currentTime.value
+    (
+      currentSubscription.status === 'expired' ||
+      trialEndTimestamp <= currentTime.value ||
+      subscriptionHasEnded.value
+    )
   )
 })
 
@@ -2675,6 +2691,40 @@ const subscriptionMessage = ref('')
 const subscriptionError = ref('')
 
 const subscriptionCancelReason = ref('')
+
+const trialExtensionSubmitting = ref(false)
+
+async function handleExtendTrial() {
+  if (!restaurant.value?.id || trialExtensionSubmitting.value) {
+    return
+  }
+
+  if (!window.confirm('Extend this restaurant trial by 7 days?')) {
+    return
+  }
+
+  trialExtensionSubmitting.value = true
+  subscriptionError.value = ''
+  subscriptionMessage.value = ''
+
+  try {
+    const response = await extendRestaurantTrial(restaurant.value.id)
+    if (!response?.success) {
+      throw new Error(response?.message || 'Could not extend the trial.')
+    }
+
+    subscription.value = response.data.subscription
+    if (response.data?.restaurant) {
+      restaurant.value.status = response.data.restaurant.status
+    }
+    selectedSubscriptionStatus.value = response.data.subscription.status
+    subscriptionMessage.value = response.message || 'Trial extended by 7 days.'
+  } catch (error) {
+    subscriptionError.value = error?.message || 'Could not extend the trial.'
+  } finally {
+    trialExtensionSubmitting.value = false
+  }
+}
 
 
 /*
